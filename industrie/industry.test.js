@@ -88,3 +88,42 @@ test('gearbox, regulated output, open clutch, loop and dismantling',()=>{
  s=edit(s,{kind:'remove',id:17});advance(s,1)
  assert.equal(s.nodes[18].rpm,0)
 })
+import {resume,load,save} from './atelier-save.js'
+const rule=(target,when,on=true,delay=0)=>({target:String(target),when,and:[-1,'lt',0],on,delay})
+test('industrial control can alternate battery charge, shed load and stop',()=>{
+ const s=starter()
+ s.nodes[16]=node('dynamo');s.nodes[17]=node('battery');s.nodes[18]=node('lamp')
+ s.edges.push({a:16,b:17,type:'wire'},{a:17,b:18,type:'wire'})
+ s.nodes[15].on=true
+ s.rules=[rule(16,[0,'lt',30]),rule(16,[0,'ge',90],false)]
+ for(const r of s.rules)r.type='dynamo'
+ advance(s,35);assert(!s.nodes[16].on);assert(s.nodes[17].charge>130)
+ advance(s,20);assert(s.nodes[16].on)
+ s.manual=true;advance(s,40);assert(s.nodes[16].on)
+})
+test('sequencer, multiple conditions and local rule copy',()=>{
+ const s=line()
+ const stop=rule(16,[7,'eq',1],false,1)
+ stop.type='drill';stop.and=[1,'ge',4]
+ s.rules=[rule('step',[8,'ge',4],1),stop]
+ advance(s,3);assert(s.nodes[16].on)
+ advance(s,5);assert(!s.nodes[16].on)
+ const p=plan(s,[16])
+ assert.equal(p.rules.length,1)
+ const v=edit(s,{kind:'stamp',plan:p,id:25})
+ assert.equal(v.rules.at(-1).target,'25')
+})
+test('offline replay capped, a variant does not gain resources on load',()=>{
+ const s=line()
+ s.savedAt=1000
+ assert.equal(resume(s,5000),0)
+ s.rules=[rule('send',[6,'ge',1])]
+ assert.equal(resume(s,7205000),1800)
+ assert(s.done[0]);balance(s)
+ assert.equal(resume(s,7205000),0)
+ const map=new Map()
+ globalThis.localStorage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)}
+ save(s,'1');assert.deepEqual(load('1').bins,s.bins)
+ assert.equal(load('1').savedAt,0)
+ delete globalThis.localStorage
+})

@@ -9,7 +9,8 @@ export function plan(s,ids=Object.keys(s.nodes).map(Number)){
   return {x:x(i)-left,y:y(i)-top,type,dir,on,speed,priority,plane,ratio}
  })
  const edges=s.edges.filter(e=>ids.includes(e.a)&&ids.includes(e.b)).map(e=>({a:ids.indexOf(e.a),b:ids.indexOf(e.b),type:e.type}))
- return {cells,edges}
+ const rules=(s.rules||[]).filter(r=>ids.includes(+r.target)).map(({target,when,and,delay,on,type})=>({target:ids.indexOf(+target),when,and,delay,on,type}))
+ return {cells,edges,rules}
 }
 export function stamp(s,p,id){
  const ids=p.cells.map(c=>{
@@ -23,5 +24,14 @@ export function stamp(s,p,id){
   return i
  })
  for(const e of p.edges)s.edges.push({a:ids[e.a],b:ids[e.b],type:e.type})
+ s.rules??=[]
+ if(s.rules.length+(p.rules?.length||0)>32)throw Error('32 règles par établi')
+ for(const r of p.rules||[])s.rules.push({...r,target:String(ids[r.target])})
  return ids
 }
+
+const prefix='infinitum-plan-'
+export function fetchPlan(i){
+ return JSON.parse(localStorage.getItem(prefix+i)||'null')
+}
+export function archivePlan(i,s){localStorage.setItem(prefix+i,JSON.stringify(plan(s)))}

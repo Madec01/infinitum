@@ -1,3 +1,4 @@
+import {control,programmable} from './control.js'
 import {initialEconomy,acquire,produce,samples,improve,pay} from './economy.js'
 import {stamp} from './plans.js'
 import {parts,node,orders,upgradeCost} from './parts.js'
@@ -5,7 +6,7 @@ import {topology,drive} from './mechanical.js'
 import {buses,regulate,distribute} from './electric.js'
 
 export function empty(){
- return {version:31,...initialEconomy(),upgrade:0,stock:0,nodes:{},edges:[],done:[false,false,false],tier:0,goods:[0,0,0],
+ return {version:31,rules:[],...initialEconomy(),upgrade:0,stock:0,nodes:{},edges:[],done:[false,false,false],tier:0,goods:[0,0,0],
   earned:[false,false,false],peakSize:0,peakMotors:0,seconds:0,energy:0,generated:0,consumed:0,wasted:0,made:0,water:0,
   history:[],parcels:[],serial:0}
 }
@@ -22,7 +23,7 @@ export function compile(s){
 }
 export function edit(s,cmd){
  const v=structuredClone(s),{kind,id,type,to}=cmd
- const cut=i=>{delete v.nodes[i];v.edges=v.edges.filter(e=>e.a!==i&&e.b!==i)}
+ const cut=i=>{v.rules=v.rules?.filter(r=>r.target!=i);delete v.nodes[i];v.edges=v.edges.filter(e=>e.a!==i&&e.b!==i)}
  const n=v.nodes[id]
  if(kind==='stamp')stamp(v,cmd.plan,id)
  else if(kind==='place'){
@@ -30,6 +31,7 @@ export function edit(s,cmd){
   v.nodes[id]=node(type);v.nodes[id].dir=cmd.dir||0;v.nodes[id].plane=cmd.plane||0
   acquire(v)
   if(n){
+   if(type!==n.type)v.rules=v.rules?.filter(r=>r.target!=id)
    const links=v.edges.filter(e=>e.a===id||e.b===id)
    v.edges=v.edges.filter(e=>e.a!==id&&e.b!==id)
    for(const e of links){
@@ -39,6 +41,7 @@ export function edit(s,cmd){
   }
  }else if(kind==='move'){
   if(!n||v.nodes[to])throw Error('Choisis un socle libre.')
+  for(const r of v.rules||[])if(r.target==id)r.target=String(to)
   cut(id);v.nodes[to]=n;n.dir=cmd.dir??n.dir
  }else if(kind==='remove')cut(id)
  else if(kind==='link')v.edges.push({a:id,b:to,type})
@@ -51,7 +54,14 @@ export function edit(s,cmd){
  else if(kind==='valve')n.speed=cmd.speed
  else if(kind==='upgrade')improve(v,type)
  else if(kind==='reserve')v.reserve[id]=cmd.qty
- else if(kind==='clear'){v.nodes={};v.edges=[]}
+ else if(kind==='rule'&&programmable(v)){
+  v.rules??=[]
+  if(v.rules.length>=32)throw Error('32 règles par établi')
+  v.rules.push(cmd.rule);v.manual=false
+ }
+ else if(kind==='manual')v.manual=!v.manual
+ else if(kind==='dropRule')v.rules.splice(id,1)
+ else if(kind==='clear'){v.nodes={};v.edges=[];v.rules=[]}
  else if(kind==='next'&&v.earned.every(Boolean)&&v.tier<2){
   v.peakSize=0;v.peakMotors=0;v.tier++;v.goods=[0,0,0];v.earned=[false,false,false]
  }else throw Error('Commande indisponible')
@@ -74,6 +84,7 @@ export function deliver(s,k){
  return true
 }
 export function tick(s,graph,dt){
+ if(control(s,dt,deliver))Object.assign(graph,compile(s))
  const idle=regulate(s,graph.networks)
  const m=drive(s,graph,idle,dt),e=distribute(s,graph,graph.networks,idle,dt)
  const pumps=graph.ids.filter(i=>s.nodes[i].type==='pump'&&s.nodes[i].on&&Math.abs(s.nodes[i].rpm)>=35.95)
