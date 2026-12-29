@@ -1,9 +1,11 @@
+import {controlsPanel,readRule} from './control.js'
+import {forecast,delta,layers} from './diagnostic.js'
 import {materials,recipe,tech,limit,net,cost,price,batch} from './economy.js'
-import {plan} from './plans.js'
+import {plan,archivePlan,fetchPlan} from './plans.js'
 import {star,favorite,picture,images,rackControl,drawRack} from './rack.js'
 import {parts,links,node,remaining,label,orders,capacity,upgradeCost,challenges} from './parts.js'
 import {empty,starter,compile,tick,edit,deliver} from './atelier.js'
-import {save,load} from './atelier-save.js'
+import {save,load,resume} from './atelier-save.js'
 import {makeScene} from './atelier-scene.js'
 import {controls} from './inputs.js'
 import {mix,sound,unlock,hiss} from '../audio.js'
@@ -43,7 +45,7 @@ try{
  first=!localStorage.getItem('industrie-help')
  muted=localStorage.getItem('industrie-mute')==='true'
 }catch{state=starter();first=true}
-const undo=[],ui={selected:null,mode:'',type:'',preview:null,dir:0}
+const undo=[],ui={layer:0,selected:null,mode:'',type:'',preview:null,dir:0}
 const camera=controls($('#bench'),tap,drag,release,valve,port)
 function notice(msg){
  $('#notice').textContent=msg;$('#notice').hidden=false
@@ -59,7 +61,7 @@ function ready(){
  dirty=true
 }
 function reset(){
- Object.assign(ui,{repeat:false,fits:null,plan:null,selected:null,mode:'',type:'',preview:null,dir:0,replace:false})
+ Object.assign(ui,{repeat:false,plane:0,fits:null,plan:null,selected:null,mode:'',type:'',preview:null,dir:0,replace:false})
  dirty=true
 }
 function commit(candidate,id=null){
@@ -84,7 +86,7 @@ function select(id){
 }
 function preview(id){
  const {mode,selected,type,replace,dir}=ui
- const command=mode==='stamp'?{kind:'stamp',plan:ui.plan,id}:mode==='link'?{kind:'link',id:selected,to:id,type}:mode==='move'?{kind:'move',id:selected,to:id,dir}:{kind:'place',id,type,replace,dir}
+ const command=mode==='stamp'?{kind:'stamp',plan:ui.plan,id}:mode==='link'?{kind:'link',id:selected,to:id,type}:mode==='move'?{kind:'move',id:selected,to:id,dir}:{kind:'place',id,type,replace,dir,plane:ui.plane}
  const p={id,command}
  if(mode==='link')p.link={a:selected,b:id,type}
  try{
@@ -102,14 +104,16 @@ function preview(id){
    const count=p.mates.length
    if(count)p.message=count+' contact'+(count>1?'s':'')+' automatique'+(count>1?'s':'')
   }
+  if(mode==='place'&&parts[type].teeth||mode==='link'&&type!=='wire')
+   p.message=(p.mates?.length?p.mates.length+' contact · ':'')+delta(forecast(state),forecast(result),id)
  }catch(e){p.error=e.message}
  ui.preview=p;dirty=true
 }
 function confirm(){
  const p=ui.preview
  if(!p||p.error)return
- const {repeat,type,dir}=ui
- if(run(p.command,p.id)&&repeat&&remaining(state,type)>0){choose(type);ui.dir=dir}
+ const {repeat,type,dir,plane}=ui
+ if(run(p.command,p.id)&&repeat&&remaining(state,type)>0){choose(type);ui.dir=dir;ui.plane=plane}
 }
 // A horizontal drag over the red handwheel previews a valve setting.
 let adjusting=null
@@ -183,7 +187,7 @@ function describe(n){
  if(n.type==='auto')return n.powered?'Livraison automatique · régulation active':'Relie le régulateur au courant.'
  if(d.watts)return !n.on?'Éteint':n.watts?num(n.watts)+' W · en service':issue(n.fault||'Hors tension')
  if(!n.driven)return issue('Aucun arbre moteur connecté')
- if(n.blocked)return issue('Piston bloqué · '+num(n.torque)+' / 11 N·m')
+ if(n.blocked)return issue('Piston bloqué · '+num(n.torque)+' / 5 N·m')
  let info=(n.rpm<0?'↶ ':'↷ ')+num(rate)+' tr/min · '+num(n.torque)+' N·m'
  if(n.type==='pump'&&rate<35.95)info=issue('Débit nul · '+num(rate)+' / 36 tr/min')
  else if(n.type==='pump'&&!report.lamps)info=issue('Galerie dans le noir')
@@ -195,7 +199,7 @@ function inspect(){
  if(mode==='place'&&!ui.fits){
   ui.fits=Array.from({length:42},(_,id)=>{
    try{
-    const v=edit(state,{kind:'place',id,type,dir:ui.dir})
+    const v=edit(state,{kind:'place',id,type,dir:ui.dir,plane:ui.plane})
     return compile(v).edges.some(e=>e.type==='mesh'&&(e.a===id||e.b===id))?2:1
    }catch{return 0}
   })
@@ -211,12 +215,17 @@ function inspect(){
   info=p?.error?'<span class="bad">'+p.error+'</span>':p?.message||(p?(p.link?'Trajet libre · '+label(p.link.a)+' → '+label(p.link.b):'Socle libre · orientation '+['est','sud','ouest','nord'][ui.dir]):'')||(
    mode==='link'?(id===null?'Touche le départ, puis la destination.':label(id)+' → touche la destination. ')+item.hint:
     mode==='stamp'?'Choisis le coin supérieur gauche du plan.':mode==='move'?'Les liaisons manuelles seront détachées.':'Touche un socle. '+item.hint)
-  if(mode!=='link'&&mode!=='stamp')actions+=btn('orient','Pivoter')
+  if(mode==='place'&&item.teeth&&!item.upper)actions+=btn('plane',ui.plane?'En haut':'En bas')
+  else if(mode!=='link'&&mode!=='stamp')actions+=btn('orient','Pivoter')
   if(mode==='place'&&!ui.replace)actions+=btn('repeat',ui.repeat?'En série ✓':'En série',ui.repeat?'active':'')
   actions+=btn('confirm',mode==='link'?'Relier':ui.replace?'Remplacer':'Poser','brass',!p||!!p.error)
  }else{
   title=parts[n.type].name+' · '+label(id)
   info=describe(n)
+  if(ui.layer===1&&!parts[n.type].only)info+=' · pertes '+Math.round(100*n.loss)+' %'
+  if(ui.layer===3&&recipe[n.type]){const i=recipe[n.type][0];info+=' · '+materials[i]+' '+state.bins[i]+'/'+limit(state,i)}
+  if(parts[n.type].teeth&&!parts[n.type].upper)actions+=btn('lift',n.plane?'Descendre':'Monter')
+  if(n.type==='gearbox')actions+=btn('shift','Rapport ×'+(n.ratio||1))
   if(n.type==='engine')actions+=btn('valve','Vanne · '+n.speed)
   if(['clutch','relay','turbine','engine'].includes(n.type)||parts[n.type].load||parts[n.type].watts)actions+=btn('toggle',n.on?'Couper':'Activer')
   if(parts[n.type].watts)actions+=btn('priority',n.priority?'Prioritaire':'Priorité',n.priority?'active':'')
@@ -248,7 +257,7 @@ function hud(){
  const intro=first?'Démarre la foreuse. Glisse une machine sur un trou, puis relie ses axes du doigt.':''
  const built=t=>Object.values(s.nodes).some(n=>n.type===t)
  const guide=!built('furnace')?'Une fonderie transforme le minerai en lingots.':!built('press')?'La presse transforme les lingots en pièces.':!built('assembly')?'L’assemblage ouvre la fabrication de machines.':''
- const tip=r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.capacity?guide||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
+ const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.capacity?guide||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
  set('#hint',ui.mode||ui.selected!==null?'':intro||tip)
  const all=s.earned.every(Boolean)
  const key=s.tier+':'+s.history.length
@@ -275,7 +284,7 @@ function tiles(data,act,filter=()=>true){
  return '<div class="tiles">'+Object.entries(data).filter(([t,d])=>filter(t,d)).map(([t,d])=>{
   const count=remaining(state,t)
   const [index,qty]=cost(t),locked=d.unlock!=null&&!state.done[d.unlock]
-  return '<div class="tile">'+btn(act+':'+t,picture(t)+'<span>'+d.name+'<em>'+(d.source?d.source+' W':d.load?d.load+' W à 30 tr/min':d.teeth?'Contact '+(60-d.teeth):d.watts?d.watts+' W':d.hint.split('.')[0])+'</em></span><i>'+(locked?'Verrouillé':count?count+' en stock':qty+' '+materials[index].toLowerCase())+'</i>','',locked)+btn('star:'+t,favorite(t)?'★':'☆')+'</div>'
+  return '<div class="tile">'+btn(act+':'+t,picture(t)+'<span>'+d.name+'<em>'+(d.source?d.source+' W':d.load?d.load+' W à 30 tr/min':d.upper?'Bas '+d.teeth+' · haut '+d.upper:d.teeth?'Contact '+(60-d.teeth):d.watts?d.watts+' W':d.hint.split('.')[0])+'</em></span><i>'+(locked?'Verrouillé':count?count+' en stock':qty+' '+materials[index].toLowerCase())+'</i>','',locked)+btn('star:'+t,favorite(t)?'★':'☆')+'</div>'
  }).join('')+'</div>'
 }
 function refreshPanel(){
@@ -301,20 +310,41 @@ function panel(which){
  page=which
  const [k,v]=which.split(':'),s=state,id=ui.selected,n=s.nodes[id]
  let title,body
- if(k==='bins'){
+ if(k==='automation'){
+  title='Automates'
+  body=controlsPanel(s,btn)
+ }else if(k==='plans'){
+  title='Plans de montage'
+  body='<p>Le plan conserve les pièces, les liaisons et les règles locales. Chaque nouvelle copie utilise le matériel et les ressources disponibles.</p>'+[1,2,3,4,5].map(i=>{
+   const p=fetchPlan(i)
+   return '<div class="actions">'+btn('record:'+i,(p?'Remplacer':'Créer')+' '+i)+btn('paste:'+i,p?'Poser · '+p.cells.length+' pièces':'Vide','',!p)+'</div>'
+  }).join('')
+ }else if(k==='rewrite'){
+  title='Remplacer le plan '+v+' ?'
+  body=btn('plans','Annuler')+btn('overwritePlan:'+v,'Remplacer','bad')
+ }else if(k==='bins'){
   title='Stocks et fabrication'
   body='<p>Le débit net est mesuré sur la dernière minute, achats et livraisons compris. Touche un seuil pour garder une réserve.</p>'+
    materials.map((m,i)=>row(m,s.bins[i]+' / '+limit(s,i)+' · '+net(s,i)+'/min')+(i<3?btn('reserve:'+i,'Réserve protégée · '+s.reserve[i]):'')).join('')+
    '<h3>Par cycle</h3>'+Object.keys(recipe).map(t=>{const [i,a,b]=batch(s,t);return row(parts[t].name,(i?a+' '+materials[i-1]:'Roche')+' → '+b+' '+materials[i])}).join('')+boost(s)
+ }else if(k==='estimate'){
+  title=tech[v][0]
+  const [i,qty]=price(s,v)
+  body='<p>'+tech[v][1]+'</p>'+row('Coût',qty+' '+materials[i].toLowerCase())
+  try{
+   const next=edit(s,{kind:'upgrade',type:v})
+   body+='<h3>Projection à 3 secondes</h3><p>'+delta(forecast(s),forecast(next),Object.keys(s.nodes).find(i=>s.nodes[i].type===v))+'</p>'+btn('buy:'+v,'Investir','brass')
+  }catch(e){body+='<p>'+e.message+'</p>'}
+  body+=btn('improve','Retour')
  }else if(k==='improve'){
   title='Investissements'
   body='<p>Les améliorations bénéficient à tout le parc. Le montage détermine toujours le débit réel.</p>'+Object.entries(tech).map(([t,[name,hint]])=>{
    const [i,qty,max]=price(s,t)
-   return btn('buy:'+t,'<span>'+name+' · '+(s.levels[t]||0)+'<em>'+hint+'</em></span><b>'+(max?'Max':qty+' '+materials[i].toLowerCase())+'</b>','',max)
+   return btn('estimate:'+t,'<span>'+name+' · '+(s.levels[t]||0)+'<em>'+hint+'</em></span><b>'+(max?'Max':qty+' '+materials[i].toLowerCase())+'</b>','',max)
   }).join('')
  }else if(k==='stock'){
   title=ui.replace?'Remplacer la pièce':'Réserve de pièces'
-  body='<p>Une étoile épingle un favori. Les pièces construites restent disponibles après démontage.</p>'+
+  body=btn('plans','Mes plans')+'<p>Une étoile épingle un favori. Les pièces construites restent disponibles après démontage.</p>'+
    '<h3>Force et transmission</h3>'+tiles(parts,'pick',(t,d)=>!d.electric&&!d.load)+
    '<h3>Production</h3>'+tiles(parts,'pick',(t,d)=>d.load)+
    '<h3>Électricité</h3>'+tiles(parts,'pick',(t,d)=>d.only)+
@@ -329,6 +359,13 @@ function panel(which){
   body='<p>'+parts[n.type].hint+'</p>'+btn('zoom','Cadrer cette pièce')+btn('group','Copier le réseau')+btn('move','Déplacer')+btn('rotate','Pivoter de 90°')+btn('replace','Remplacer · garder les liens compatibles')+btn('remove','Démonter','bad')+
    '<h3>Liaisons</h3>'+s.edges.map(({a,b,type},i)=>a===id||b===id?btn('cut:'+i,links[type].name+' · '+label(a===id?b:a)+'<em>Retirer</em>'):'').join('')+
    '<p>Pour désengrener deux roues, déplace l’une des deux.</p>'
+ }else if(k==='shift'){
+  title='Boîte de vitesses'
+  const a=forecast(s)
+  body='<p>Le rapport multiplie la vitesse en aval. Accélérer réduit le couple disponible.</p>'+[.5,1,1.5,2].map(ratio=>{
+   const b=forecast(edit(s,{kind:'shift',ratio,id}))
+   return btn('ratio:'+ratio,'× '+ratio+'<em>'+delta(a,b)+'</em>',ratio===(n.ratio||1)?'active':'')
+  }).join('')
  }else if(k==='valve'){
   title='Vanne de vapeur'
   body='<p>Augmenter le régime réduit le couple disponible. Fais glisser la roue rouge horizontalement ou choisis un cran.</p>'+
@@ -344,14 +381,14 @@ function panel(which){
   title='Bilan de l’atelier'
   body=(s.earned.every(Boolean)?'<h3>'+['Les trois quartiers reprennent vie','Les quais sont ouverts','La cité est en marche'][s.tier]+'</h3>'+
    (s.tier<2?btn('next','Ouvrir trois nouveaux chantiers','brass')+'<p>Tu conserves le montage et les technologies. Les réserves de chantier repartent à zéro.</p>':''):'')+
-   '<div id="instant"></div><div id="rates"></div>'+boost(s)+'<h3>Depuis la première mise en route</h3><div id="totals"></div>'+
+   btn('automation','Automates')+btn('plans','Mes plans')+'<div id="instant"></div><div id="rates"></div>'+boost(s)+'<h3>Depuis la première mise en route</h3><div id="totals"></div>'+
    (s.history.length?'<h3>Livraisons</h3>'+s.history.map(h=>row((h.medal?'★ ':'')+h.name,h.size+' pièces · '+Math.round(h.energy)+' J')).join(''):'')
  }else if(k==='overwrite'){
   title='Remplacer la variante '+v+' ?'
   body='<p>Le montage archivé à cet emplacement sera effacé.</p>'+btn('settings','Annuler')+btn('overwrite:'+v,'Remplacer la variante','bad')
  }else if(k==='settings'){
   title='Mes ateliers'
-  body=btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
+  body=btn('automation','Automates')+btn('plans','Mes plans')+btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
    [1,2,3].map(i=>'<div class="actions">'+btn('save:'+i,'Archiver '+i)+btn('load:'+i,'Reprendre '+i,'',!localStorage.getItem('infinitum-industrie-31'+i))+'</div>').join('')+
    btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')+
    '<a href="libre.html">Atelier libre V3 →</a><a href="index.html">Campagne V2.2 →</a><a href="forge.html">La Grande Forge →</a><a href="classique.html">Version classique →</a>'
@@ -360,7 +397,7 @@ function panel(which){
   body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+
    '<h3>Sur le plateau</h3><p>Touche un trou pour poser une pièce. Valide son aperçu ou touche de nouveau le socle. Maintiens une pièce pour la déplacer. Modifier permet de la tourner, de couper une liaison ou de la démonter.</p>'+
    '<p>Touche un moteur, un interrupteur ou un embrayage pour le manœuvrer. Glisse sur la vanne rouge pour régler la vapeur. Relier tire un axe, une courroie, une chaîne ou un câble entre deux pièces. Les points rouges indiquent une difficulté. Sélectionne la pièce pour la diagnostiquer.</p>'+
-   '<h3>Vitesse et force</h3><p>Deux roues voisines totalisant 60 dents s’engrènent. La petite tourne plus vite. Une presse réclame du couple. Une pompe réclame de la vitesse et de la lumière. Une surcharge ralentit tout l’arbre.</p>'+
+   '<h3>Vitesse et force</h3><p>Deux roues voisines totalisant 60 dents au même étage s’engrènent. Monter change l’étage. Une roue double entraîne deux étages sur le même axe. La petite tourne plus vite. Une presse réclame du couple. Une pompe réclame de la vitesse et de la lumière. Une surcharge ralentit tout l’arbre.</p>'+
    '<h3>Électricité</h3><p>Un câble regroupe les deux fils. Les batteries stockent les surplus. Touche une lampe ou un treuil pour le rendre prioritaire. Les automates régulent la charge et livrent les commandes.</p>'+
    '<h3>Caméra et annulation</h3><p>Glisse pour tourner, pince pour zoomer puis glisse pour déplacer. L’œil masque les commandes. Annuler restaure tout l’atelier au moment de la modification précédente, production comprise.</p>'
  }
@@ -371,6 +408,27 @@ function panel(which){
 }
 function act(a){
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
+ if(k==='automation'||k==='plans')return panel(k)
+ if(k==='record'||k==='overwritePlan'){
+  try{
+   if(k==='record'&&fetchPlan(v))return panel('rewrite:'+v)
+   archivePlan(v,state);panel('plans')
+  }catch(err){$('article p').textContent=err.message}
+  return
+ }
+ if(k==='paste'){dialog.close();reset();ui.plan=fetchPlan(v);ui.mode='stamp';hud();return}
+ if(k==='rule'||k==='dropRule'||k==='manual'){
+  if(run({kind:k,id:+v,rule:k==='rule'?readRule(state):null}))panel('automation')
+  else $('article p').textContent=$('#notice').textContent
+  return
+ }
+ if(k==='plane'){ui.plane=ui.plane?0:1;ui.fits=null;if(ui.preview)preview(ui.preview.id);hud();return}
+ if(k==='shift')return panel(k)
+ if(k==='layer'){
+  ui.layer=(ui.layer+1)%4
+  $('[data-act=layer]').textContent=layers[ui.layer];dirty=true;hud();return
+ }
+ if(k==='estimate')return panel(a)
  if(k==='star'){star(v);drawRack(state);bumpStar(v);return}
  if(k==='bins'||k==='improve')return panel(k)
  if(k==='reserve'){
@@ -412,6 +470,8 @@ function act(a){
   const p=plan(state,[...group]);reset();ui.plan=p;ui.mode='stamp'
  }
  else if(k==='move'){ui.mode='move';ui.dir=n.dir}
+ else if(k==='lift')run({kind:'lift',id},id)
+ else if(k==='ratio')run({kind:'shift',id,ratio:+v},id)
  else if(k==='rotate')run({kind:'rotate',id},id)
  else if(k==='remove')run({kind:'remove',id})
  else if(k==='cut')run({kind:'unlink',index:+v},id)
@@ -424,6 +484,7 @@ function act(a){
   if(!motors.length)return notice('Installe un moteur depuis Ajouter.')
   const on=!motors.some(n=>n.on)
   for(const n of motors)n.on=on
+  if(s.rules?.length){s.manual=!on;if(!on)notice('Règles suspendues · Démarrer pour reprendre')}
   commit(s);hiss()
  }else if(k==='undo'&&undo.length){state=undo.pop();reset();ready();persist();camera.home()}
  else if(k==='boost'){
@@ -492,7 +553,9 @@ document.addEventListener('keydown',e=>{
  const a={Escape:camera.v.free?'free':'cancel','0':'home','+':'plus','-':'minus'}[e.key]
  if(a)act(a)
 })
+let hiddenAt=0
 function frame(t){
+ if(document.hidden){requestAnimationFrame(frame);return}
  const elapsed=Math.min(1,Math.max(0,(t-last)/1000))
  last=t
  const before=state.serial,count=state.parcels.length,made=state.made
@@ -515,7 +578,19 @@ function frame(t){
 }
 ready();audio();hud()
 makeScene($('#bench'),$('#glass'),thumbs=>{images(thumbs);drawRack(state)}).then(render=>{
- draw=render;$('#loading').hidden=true;requestAnimationFrame(frame)
+ draw=render;$('#loading').hidden=true;last=performance.now()
+ if(state.returned){notice('Reprise · '+state.returned+' s simulées');delete state.returned}
+ requestAnimationFrame(frame)
 }).catch(e=>{console.error(e);$('#loading').innerHTML='Vérifie WebGL 2 ou recharge la page. <a href="./">Campagne</a>'})
-setInterval(persist,4000);addEventListener('pagehide',persist)
+setInterval(()=>{if(!document.hidden)persist()},4000)
+addEventListener('pagehide',()=>{if(!hiddenAt)persist()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){hiddenAt=Date.now();persist()}
+ else if(hiddenAt){
+  state.savedAt=hiddenAt;hiddenAt=0
+  const seconds=resume(state,Date.now())
+  last=performance.now();ready();persist()
+  if(seconds)notice('Reprise · '+seconds+' s simulées')
+ }
+})
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
