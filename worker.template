@@ -8,7 +8,7 @@ self.onmessage=e=>{if(e.data==='activate')self.skipWaiting()}
 self.onfetch=e=>{
  if(!e.request.url.startsWith(self.registration.scope))return
  e.respondWith(caches.open(name).then(async c=>{
-  const data=await c.match(e.request.mode==='navigate'&&!/(classique|forge|libre)\.html$/.test(new URL(e.request.url).pathname)?'index.html':e.request,{ignoreSearch:true})
+  const data=await c.match(e.request.mode==='navigate'&&!/(classique|forge|libre|industrie)\.html$/.test(new URL(e.request.url).pathname)?'index.html':e.request,{ignoreSearch:true})
   return data||fetch(e.request)
  }))
 }
