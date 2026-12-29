@@ -1,9 +1,10 @@
+import {normalize} from './areas.js'
 import {compile,starter,tick} from './atelier.js'
 const key='infinitum-industrie-31'
 export function decode(data){
  const s=JSON.parse(data)
  if(s?.version!==31||!Array.isArray(s.edges)||!Array.isArray(s.goods)||!Array.isArray(s.parcels))throw Error('Atelier illisible')
- compile(s)
+ normalize(s);compile(s)
  return s
 }
 export function load(slot=''){

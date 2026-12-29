@@ -1,3 +1,4 @@
+import {name,panelAreas} from './areas.js'
 import {city,district,readyDistrict,progress} from './city.js'
 import {districts} from './districts.js'
 import {storage} from './districts.js'
@@ -243,6 +244,7 @@ function inspect(){
 }
 function hud(){
  const s=state,r=report
+ set('.brand small',(s.others.length?name(s.site):'Mes ateliers')+' ▾')
  const meter=(k,val,unit,warn)=>'<span>'+icon(k)+'<b class="'+(warn?'bad':'')+'">'+val+'</b><em>'+unit+'</em></span>'
  set('#meters',meter('engine',Math.round(r.wanted)+' / '+(r.capacity||Object.values(s.nodes).reduce((a,n)=>a+(capacity(s,n)||0),0)),'W',r.overload)+meter('wire',Math.round(r.generated),'W él.')+meter('battery',Math.floor(r.stored),'J'))
  inspect()
@@ -250,17 +252,17 @@ function hud(){
   const change=net(s,i)
   return '<span>'+m+'<b>'+s.bins[i]+'</b><em class="'+(change<0?'bad':'ok')+'">'+(change>0?'+':'')+change+'/min</em></span>'
  }).join(''))
- const active=r.capacity>0
+ const active=r.local.capacity>0
  const power=$('[data-act=power]')
  if(power.classList.contains('live')!==active){
   power.classList.toggle('live',active);power.classList.toggle('brass',!active)
   power.innerHTML=icon('power')+(active?'Arrêter':'Démarrer')
  }
  $('[data-act=undo]').disabled=!undo.length
- const intro=first?'Démarre la foreuse. Glisse une machine sur un trou, puis relie ses axes du doigt.':''
+ const intro=first&&s.site===0?'Démarre la foreuse. Glisse une machine sur un trou, puis relie ses axes du doigt.':''
  const built=t=>Object.values(s.nodes).some(n=>n.type===t)
  const guide=!built('furnace')?'Une fonderie transforme le minerai en lingots.':!built('press')?'La presse transforme les lingots en pièces.':!built('assembly')?'L’assemblage ouvre la fabrication de machines.':''
- const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.capacity?guide||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
+ const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.local.capacity?(s.others.length?'':guide)||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
  set('#hint',ui.mode||ui.selected!==null?'':intro||tip)
  const all=s.earned.every(Boolean)
  const key=s.tier+':'+s.history.length+':'+s.city?.join()
@@ -297,7 +299,7 @@ function tiles(data,act,filter=()=>true){
 function refreshPanel(){
  const s=state,r=report
  if(page==='report'){
-  const power=row('Moteurs · puissance utilisée',num(r.power)+' / '+r.capacity+' W')+row('Dynamo · production',num(r.generated)+' W')+
+  const power=row(name(s.site)+' · moteurs',num(r.local.power)+' / '+r.local.capacity+' W')+row('Tous les ateliers · puissance utilisée',num(r.power)+' / '+r.capacity+' W')+row('Dynamo · production',num(r.generated)+' W')+
    row('Récepteurs · consommation',num(r.used)+' W')+row('Batteries · réserve',num(r.stored)+' J')+row('Excédent dissipé',num(r.waste)+' W')
   const totals=row('Travail mécanique',Math.round(s.energy)+' J')+row('Électricité produite',Math.round(s.generated)+' J')+row('Utilisée / perdue',Math.round(s.consumed)+' / '+Math.round(s.wasted)+' J')+
    row('Pièces · stock / total',s.stock+' / '+s.made)+row('Eau évacuée',num(s.water)+' m³')
@@ -319,7 +321,10 @@ function panel(which){
  page=which
  const [k,v]=which.split(':'),s=state,id=ui.selected,n=s.nodes[id]
  let title,body
- if(k==='city'){
+ if(k==='areas'){
+  title='Mes ateliers'
+  body=panelAreas(s,btn)
+ }else if(k==='city'){
   title='La cité des brumes'
   body=city(s,btn)
  }else if(k==='district'){
@@ -396,7 +401,7 @@ function panel(which){
   title='Bilan de l’atelier'
   body=(s.earned.every(Boolean)?'<h3>'+['Les trois quartiers reprennent vie','Les quais sont ouverts','La cité est en marche'][s.tier]+'</h3>'+
    (s.tier<2?btn('next','Ouvrir trois nouveaux chantiers','brass')+'<p>Tu conserves le montage et les technologies. Les réserves de chantier repartent à zéro.</p>':''):'')+
-   btn('city','Explorer la cité')+btn('automation','Automates')+btn('plans','Mes plans')+'<div id="instant"></div><div id="rates"></div>'+boost(s)+'<h3>Depuis la première mise en route</h3><div id="totals"></div>'+
+   btn('areas','Agrandir et changer d’atelier')+btn('city','Explorer la cité')+btn('automation','Automates')+btn('plans','Mes plans')+'<div id="instant"></div><div id="rates"></div>'+boost(s)+'<h3>Depuis la première mise en route</h3><div id="totals"></div>'+
    (s.history.length?'<h3>Livraisons</h3>'+s.history.map(h=>row((h.medal?'★ ':'')+h.name,h.size+' pièces · '+Math.round(h.energy)+' J')).join(''):'')
  }else if(k==='overwrite'){
   title='Remplacer la variante '+v+' ?'
@@ -409,7 +414,7 @@ function panel(which){
    '<a href="libre.html">Atelier libre V3 →</a><a href="index.html">Campagne V2.2 →</a><a href="forge.html">La Grande Forge →</a><a href="classique.html">Version classique →</a>'
  }else if(k==='help'){
   title='Les clés de l’atelier'
-  body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+
+  body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche INFINITUM pour agrandir les ateliers et Cité pour explorer la carte. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+
    '<h3>Sur le plateau</h3><p>Touche un trou pour poser une pièce. Valide son aperçu ou touche de nouveau le socle. Maintiens une pièce pour la déplacer. Modifier permet de la tourner, de couper une liaison ou de la démonter.</p>'+
    '<p>Touche un moteur, un interrupteur ou un embrayage pour le manœuvrer. Glisse sur la vanne rouge pour régler la vapeur. Relier tire un axe, une courroie, une chaîne ou un câble entre deux pièces. Les points rouges indiquent une difficulté. Sélectionne la pièce pour la diagnostiquer.</p>'+
    '<h3>Vitesse et force</h3><p>Deux roues voisines totalisant 60 dents au même étage s’engrènent. Monter change l’étage. Une roue double entraîne deux étages sur le même axe. La petite tourne plus vite. Une presse réclame du couple. Une pompe réclame de la vitesse et de la lumière. Une surcharge ralentit tout l’arbre.</p>'+
@@ -426,6 +431,15 @@ function panel(which){
 }
 function act(a){
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
+ if(k==='areas')return panel(k)
+ if(k==='visit'||k==='expand'||k==='cloneArea'){
+  const cmd=k==='visit'?{kind:k,id:+v}:{kind:'expand',copy:k==='cloneArea'}
+  if(run(cmd)){
+   dialog.close();camera.home();hud()
+   notice(name(state.site)+' · stocks partagés')
+  }else $('article p').textContent=$('#notice').textContent
+  return
+ }
  if(k==='city'||k==='district')return panel(a)
  if(k==='restore'){
   if(run({kind:'restore',id:+v})){sound('buy');return panel('district:'+v)}
@@ -593,7 +607,7 @@ function frame(t){
  if(!dialog.open&&!document.hidden){
   const cv=camera.layout(innerWidth,innerHeight)
   const key=JSON.stringify(cv)
-  if(dirty||key!==frame.previous||motor||report.used||state.parcels.length||state.tier||Object.values(state.nodes).some(n=>n.rpm)){
+  if(dirty||key!==frame.previous||motor||report.local.used||state.parcels.length||state.tier||Object.values(state.nodes).some(n=>n.rpm)){
    if(draw(state,graph,{...ui,first,free:camera.v.free,report},cv,camera.project,t/1000)){dirty=false;frame.previous=key}
   }
  }

@@ -217,3 +217,5 @@ article select,article input{font:inherit;background:#0d191e;color:#ffe0a3;borde
 @keyframes rotation{to{transform:rotate(360deg)}}
 aside button[data-act=city]{font-size:13px;padding:5px}
 @media(min-width:650px){dialog:has(.pan){width:min(94vw,850px)}}
+header .brand{background:none;box-shadow:none;border:none;text-align:left;justify-content:start;padding:0;color:#ffefcf}
+header .brand small{color:#ffcb78;letter-spacing:.13em;text-transform:uppercase}

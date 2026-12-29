@@ -61,13 +61,14 @@ export function batch(s,t){
  const level=s.levels[t]||0
  return [out,need*(level+1),t==='drill'?count+2*level+(s.city?.[1]?2:0):count*(level+1)]
 }
-export function produce(s,g,dt){
+export function produce(s,g,dt,book,pending){
  const levels=s.levels,conveyor=1+(levels.belt||0)*.5
  for(const p of s.parcels){
-  p.progress+=dt*conveyor/1.2
+  p.progress+=dt*conveyor/(1.2+Math.min(s.site||0,5)*.24)
   if(p.progress>=1){
+   pending[p.out]-=p.qty;s.freight=(s.freight||0)+1
    s.gross[p.out]+=p.qty;s.bins[p.out]+=p.qty
-   if(p.out===2)s.made+=p.qty
+   if(p.out===2)book.made+=p.qty
   }
  }
  if(s.parcels.length)s.parcels=s.parcels.filter(p=>p.progress<1)
@@ -76,7 +77,7 @@ export function produce(s,g,dt){
   if(!recipe[t])continue
   const [out,need,count]=batch(s,t)
   const rpm=Math.abs(n.rpm)
-  const reserved=s.parcels.reduce((a,p)=>a+(p.out===out?p.qty:0),0)
+  const reserved=pending[out]
   n.fault=!n.on?'En pause':n.blocked?'Couple insuffisant':rpm<.1?'Arbre arrêté':
    need&&s.bins[out-1]<need?'Manque · '+materials[out-1]:
    need&&s.bins[out-1]-need<s.reserve[out-1]?'Seuil protégé · '+materials[out-1]:
@@ -89,6 +90,7 @@ export function produce(s,g,dt){
   if(n.stroke>=1){
    n.stroke-=1
    if(need){s.bins[out-1]-=need;s.inputs[out-1]+=need}
+   pending[out]+=count
    s.parcels.push({from:i,progress:0,out,qty:count})
   }
  }
