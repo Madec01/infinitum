@@ -9,7 +9,7 @@ files.push('camera.js','board.js','forge.html','story.js','veille.js','veille.cs
 files.push(...'libre.html libre.webmanifest libre.js libre.css parts.js mechanical.js electric.js atelier.js atelier-save.js atelier-scene.js inputs.js'.split(' '))
 files.push(...['engine','reveil','table','shops','modules'].map(n=>'models/'+n+'-mobile.glb'))
 mkdirSync('dist/industrie',{recursive:true})
-files.push('industrie.html','industrie.webmanifest',...readdirSync('industrie').filter(n=>/\.(js|css)$/.test(n)&&!n.endsWith('.test.js')).map(n=>'industrie/'+n))
+files.push('models/industrie-mobile.glb','industrie.html','industrie.webmanifest',...readdirSync('industrie').filter(n=>/\.(js|css)$/.test(n)&&!n.endsWith('.test.js')).map(n=>'industrie/'+n))
 const hash=createHash('sha256')
 for(const f of files){copyFileSync(f,'dist/'+f);hash.update(readFileSync(f))}
 const sw=readFileSync('worker.template','utf8')

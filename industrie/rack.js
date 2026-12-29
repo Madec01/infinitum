@@ -1,6 +1,6 @@
 import {parts,remaining} from './parts.js'
 const key='industrie-favoris'
-let list=['engine','g40','g20','dynamo','lamp','pump']
+let list=['drill','furnace','press','assembly','g40','g20']
 try{list=JSON.parse(localStorage.getItem(key))||list}catch{}
 export const favorite=t=>list.includes(t)
 export function star(t){
@@ -12,7 +12,7 @@ export function picture(t){return '<img alt="" draggable="false" src="'+(thumbs[
 export function images(source){Object.assign(thumbs,source)}
 export function drawRack(s){
  const rack=document.querySelector('#rack')
- rack.innerHTML=list.map(t=>'<button title="'+parts[t].name+'" aria-label="'+parts[t].name+'" data-part="'+t+'" '+(remaining(s,t)<=0?'disabled':'')+'>'+picture(t)+'<span>'+parts[t].name.replace('Roue · ','').replace(' dents',' d').split(' à ')[0]+'</span></button>').join('')
+ rack.innerHTML=list.map(t=>'<button title="'+parts[t].name+'" aria-label="'+parts[t].name+'" data-part="'+t+'" '+(parts[t].unlock!=null&&!s.done[parts[t].unlock]?'disabled':'')+'>'+picture(t)+'<span>'+parts[t].name.replace('Roue · ','').replace(' dents',' d').split(' à ')[0]+'</span></button>').join('')
 }
 export function rackControl(camera,choose,hover,drop){
  const r=document.querySelector('#rack')

@@ -117,7 +117,7 @@ function panel(name){
   text='<div class="vista"></div>'+['Atelier','Monte-charge','Galerie','Automates','Verrières','Quais du ciel','Tour du guet','Cœur'].map((m,i)=>s.step>=[8,10,14,17,21,22,23,24][i]?row(m,s.step>=[10,14,17,20,22,23,24,26][i]?'En service':'En veille'):'').join('')
  }else if(name==='settings'){
   title='Réglages'
-  text='<a href="libre.html">Atelier libre · V3 →</a>'+['music','fx'].map((v,i)=>'<label class="row">'+['Musique','Mécanismes'][i]+'<input type="range" min="0" max="1" step=".01" data-set="'+v+'" value="'+s[v]+'"></label>').join('')+
+  text='<a href="industrie.html">Industrie →</a><a href="libre.html">Atelier libre · V3 →</a>'+['music','fx'].map((v,i)=>'<label class="row">'+['Musique','Mécanismes'][i]+'<input type="range" min="0" max="1" step=".01" data-set="'+v+'" value="'+s[v]+'"></label>').join('')+
   '<p>La Veille · musique originale CC0<br>La partie est enregistrée sur cet appareil.</p>'+btn('update','Mettre à jour')+btn('reset','Recommencer l’histoire')+btn('legacy','Reprendre la sauvegarde 2.0')+'<a href="forge.html">La Grande Forge · V1.2</a><a href="classique.html">Version classique</a>'
  }else if(name==='legacy'){
   title='Reprendre la V2.0'

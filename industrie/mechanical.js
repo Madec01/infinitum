@@ -63,7 +63,7 @@ export function topology(s){
   if([e.a,e.b].some(i=>nodes[i].type==='clutch'&&!nodes[i].on))continue
   for(const [a,b] of [[e.a,e.b],[e.b,e.a]]){
    const ratio=e.type==='mesh'?-def(a).teeth/def(b).teeth:nodes[a].type==='reverse'?-1:1
-   adj[a].push({id:b,ratio,eff:e.type==='mesh'?.97:links[e.type].eff})
+   adj[a].push({id:b,ratio,eff:1-(1-(e.type==='mesh'?.97:links[e.type].eff))*.8**(s.levels.bearings||0)})
   }
  }
  const trees=sources.map(root=>{
@@ -86,7 +86,7 @@ export function drive(s,graph,regulated,dt){
   const root=nodes[tree[0].id],cap=capacity(s,root)
   const cost=v=>{
    const n=nodes[v.id],part=parts[n.type]
-   return (part.source?0:part.load?part.load*(regulated.has(v.id)?.12:1):.55)*Math.abs(v.ratio)/v.eff
+   return (part.source?0:!n.on?0:part.load?part.load*(regulated.has(v.id)?.12:1):.55)*Math.abs(v.ratio)/v.eff
   }
   const branch={}
   for(let j=tree.length-1;j>=0;j--){
@@ -130,7 +130,7 @@ export function drive(s,graph,regulated,dt){
    // Available torque after the other branches draw their share at the valve setting.
    const spare=cap-(load-branch[v.id])*root.speed/30
    n.torque=Math.max(0,spare)*v.eff*30/(Math.PI*root.speed*Math.abs(v.ratio))
-   n.blocked=n.type==='press'&&n.torque<11
+   n.blocked=n.type==='press'&&n.torque<5
    n.turn+=n.rpm*dt/60
   }
  }

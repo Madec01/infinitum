@@ -1,17 +1,18 @@
+import {initialEconomy,acquire,produce,samples,improve,pay} from './economy.js'
 import {stamp} from './plans.js'
 import {parts,node,orders,upgradeCost} from './parts.js'
 import {topology,drive} from './mechanical.js'
 import {buses,regulate,distribute} from './electric.js'
 
 export function empty(){
- return {version:3,upgrade:0,stock:0,nodes:{},edges:[],done:[false,false,false],tier:0,goods:[0,0,0],
+ return {version:31,...initialEconomy(),upgrade:0,stock:0,nodes:{},edges:[],done:[false,false,false],tier:0,goods:[0,0,0],
   earned:[false,false,false],peakSize:0,peakMotors:0,seconds:0,energy:0,generated:0,consumed:0,wasted:0,made:0,water:0,
   history:[],parcels:[],serial:0}
 }
 export function starter(){
  const s=empty()
- for(const [i,t] of [[15,'engine'],[16,'g40'],[17,'g20'],[18,'dynamo'],[11,'battery'],[12,'lamp']])s.nodes[i]=node(t)
- s.edges=[{a:15,b:16,type:'shaft'},{a:17,b:18,type:'shaft'},{a:18,b:11,type:'wire'}]
+ for(const [i,t] of [[15,'engine'],[16,'drill']])s.nodes[i]=node(t)
+ s.edges=[{a:15,b:16,type:'shaft'}]
  return s
 }
 export function compile(s){
@@ -27,6 +28,7 @@ export function edit(s,cmd){
  else if(kind==='place'){
   if(n&&!cmd.replace)throw Error('Socle occupé · touche une case libre.')
   v.nodes[id]=node(type);v.nodes[id].dir=cmd.dir||0
+  acquire(v)
   if(n){
    const links=v.edges.filter(e=>e.a===id||e.b===id)
    v.edges=v.edges.filter(e=>e.a!==id&&e.b!==id)
@@ -45,21 +47,22 @@ export function edit(s,cmd){
  else if(kind==='toggle')n.on=!n.on
  else if(kind==='priority')n.priority=!n.priority
  else if(kind==='valve')n.speed=cmd.speed
- else if(kind==='boost'){
-  if(!v.done[0]||v.upgrade>=2||v.stock<upgradeCost(v))throw Error('Renfort indisponible')
-  v.stock-=upgradeCost(v);v.goods[0]=Math.min(v.stock,v.goods[0]);v.upgrade=(v.upgrade||0)+1
- }
+ else if(kind==='upgrade')improve(v,type)
+ else if(kind==='reserve')v.reserve[id]=cmd.qty
  else if(kind==='clear'){v.nodes={};v.edges=[]}
  else if(kind==='next'&&v.earned.every(Boolean)&&v.tier<2){
   v.peakSize=0;v.peakMotors=0;v.tier++;v.goods=[0,0,0];v.earned=[false,false,false]
  }else throw Error('Commande indisponible')
+ acquire(v)
+ v.stock=v.bins[2];v.goods[0]=v.stock
  compile(v)
  return v
 }
 export function deliver(s,k){
  const [name,target]=orders[s.tier][k]
  if(s.earned[k]||s.goods[k]+1e-6<target)return false
- if(k===0){if(s.stock<target)return false;s.stock-=target}
+ if(k===0){if(s.bins[2]<target)return false;pay(s,2,target);s.stock=s.bins[2]}
+ if(k===2&&!s.done[2])s.owned.engine=(s.owned.engine||0)+1
  s.goods[k]-=target;s.earned[k]=true;s.done[k]=true
  const size=Object.keys(s.nodes).length
  const powered=Object.values(s.nodes).filter(n=>parts[n.type].source&&n.on).length
@@ -71,8 +74,8 @@ export function deliver(s,k){
 export function tick(s,graph,dt){
  const idle=regulate(s,graph.networks)
  const m=drive(s,graph,idle,dt),e=distribute(s,graph,graph.networks,idle,dt)
- const pumps=graph.ids.filter(i=>s.nodes[i].type==='pump'&&Math.abs(s.nodes[i].rpm)>=35.95)
- const presses=graph.ids.filter(i=>s.nodes[i].type==='press'&&!s.nodes[i].blocked&&Math.abs(s.nodes[i].rpm)>1)
+ const pumps=graph.ids.filter(i=>s.nodes[i].type==='pump'&&s.nodes[i].on&&Math.abs(s.nodes[i].rpm)>=35.95)
+ const presses=graph.ids.filter(i=>s.nodes[i].type==='press'&&s.nodes[i].on&&!s.nodes[i].blocked&&Math.abs(s.nodes[i].rpm)>1)
  const light=e.lamps>0,hoist=e.winches>0
  const pumping=light&&pumps.length>0&&(s.tier===0||(s.tier===1?hoist:presses.length>0))
  const pressing=presses.length>0&&(s.tier===0||s.tier===1&&light||s.tier===2&&pumping)
@@ -80,25 +83,11 @@ export function tick(s,graph,dt){
  if(pumping&&!s.earned[1])s.peakMotors=Math.max(s.peakMotors||0,graph.trees.filter(tree=>s.nodes[tree[0].id].on).length)
  const water=pumping?pumps.reduce((a,i)=>a+Math.min(72,Math.abs(s.nodes[i].rpm))/30,0):0
  const watts=s.tier===0?e.used:hoist&&(s.tier===1||light&&e.generated<.001)?14*e.winches:0
- for(const i of presses){
-  const n=s.nodes[i]
-  n.stroke+=Math.abs(n.rpm)*dt/60
-  while(n.stroke>=1){
-   n.stroke-=1
-   s.parcels.push({from:i,progress:0,valid:pressing,tier:s.tier})
-  }
- }
- for(const p of s.parcels){
-  p.progress+=dt/1.3
-  if(p.progress>=1){
-   s.made++;s.stock++
-   if(p.valid&&p.tier===s.tier)s.goods[0]++
-  }
- }
- s.parcels=s.parcels.filter(p=>p.progress<1)
+ produce(s,graph,dt);samples(s,dt)
+ s.goods[0]=s.bins[2]
  s.goods[1]+=water*dt;s.goods[2]+=watts*dt
  s.water+=water*dt;s.seconds+=dt
  s.energy+=m.power*dt;s.generated+=e.generated*dt;s.consumed+=e.used*dt;s.wasted+=e.waste*dt
  if(e.auto)for(let k=0;k<3;k++)deliver(s,k)
- return {...m,...e,pumping,pressing,water,watts,rate:presses.reduce((v,i)=>v+Math.abs(s.nodes[i].rpm),0)}
+ return {...m,...e,pumping,pressing,water,watts,rate:presses.reduce((v,i)=>v+(s.nodes[i].rate||0),0)}
 }

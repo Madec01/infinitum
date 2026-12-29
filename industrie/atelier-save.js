@@ -1,8 +1,8 @@
 import {compile,starter} from './atelier.js'
-const key='infinitum-industrie'
+const key='infinitum-industrie-31'
 export function decode(data){
  const s=JSON.parse(data)
- if(s?.version!==3||!Array.isArray(s.edges)||!Array.isArray(s.goods)||!Array.isArray(s.parcels))throw Error('Atelier illisible')
+ if(s?.version!==31||!Array.isArray(s.edges)||!Array.isArray(s.goods)||!Array.isArray(s.parcels))throw Error('Atelier illisible')
  compile(s)
  return s
 }

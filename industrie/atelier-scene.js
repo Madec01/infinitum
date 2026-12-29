@@ -40,7 +40,7 @@ export async function makeScene(canvas,overlay,thumbnails){
  const cpu=ext&&/SwiftShader|llvmpipe/.test(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL))
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,5000)
  const assets={},loader=new T.GLTFLoader()
- await Promise.all(['table','engine','reveil','shops','modules','pinions','airship'].map(async name=>{
+ await Promise.all(['industrie','table','engine','reveil','shops','modules','pinions','airship'].map(async name=>{
   assets[name]=await loader.loadAsync('./models/'+name+(name==='pinions'?'':name==='airship'?'-low':'-mobile')+'.glb')
  }))
  finish(assets)
@@ -65,11 +65,16 @@ export async function makeScene(canvas,overlay,thumbnails){
   for(const clip of clips)mixer.clipAction(clip).play()
   return t=>{if(clips.length)mixer.setTime((t-Math.floor(t))*clips[0].duration)}
  }
- function piece(root,i,n){
+ function piece(root,i,n,levels={}){
   const [x,z]=xyz(i),g=group(root,x,2,z),kind=n.type
   const sh=mesh(g,shade,1,0,3,77,77,1,plane);sh.rotation.x=-Math.PI/2
   const body=group(g)
   body.rotation.y=-n.dir*Math.PI/2
+  const stage=levels[kind==='engine'?'motor':kind]||0
+  for(let j=0;j<stage;j++){
+   mesh(body,bronze,-14+j*7,8,19,5,14,4)
+   mesh(body,bright,-14+j*7,16,19,4,2,4)
+  }
   const teeth=parts[kind].teeth
   if(teeth){
    model(body,'modules','base')
@@ -78,9 +83,10 @@ export async function makeScene(canvas,overlay,thumbnails){
    body.add(gear)
    return v=>gear.rotation.y=-tau*v.turn
   }
-  const specs={engine:['engine','',.43],turbine:['shops','grove',.5],dynamo:['shops','cable',.5],
+  const specs={drill:['industrie','drill',.47],furnace:['industrie','Smelter',.42],assembly:['industrie','lab',.5],engine:['engine','',.43],turbine:['shops','grove',.5],dynamo:['shops','cable',.5],
    pump:['shops','hydro',.5],press:['reveil','Press',.52],lamp:['reveil','Lamp',.54]}
   const animate=model(body,...(specs[kind]||['modules',kind]))
+  const doors=kind==='furnace'?model(body,'industrie','Door',.42):null
   const knob=kind==='engine'?group(body,0,49,0):null
   if(knob){
    mesh(knob,bronze,0,-9,0,2,17,2,cylinder)
@@ -99,7 +105,7 @@ export async function makeScene(canvas,overlay,thumbnails){
   }
   const latch=['relay','clutch'].includes(kind)?mesh(body,bright,0,27,0,15,3,4):null
   return v=>{
-   animate(kind==='press'?v.stroke:v.turn)
+   animate(['press','drill','assembly'].includes(kind)?v.stroke:v.turn);doors?.(v.stroke)
    if(knob)knob.rotation.y=-(v.valveAngle??v.speed)*.065
    if(latch)latch.rotation.y=v.on?0:Math.PI*.5
   }
@@ -146,10 +152,10 @@ export async function makeScene(canvas,overlay,thumbnails){
    if(ctx.clientWaitSync(fence,0,0)===ctx.TIMEOUT_EXPIRED)return false
    ctx.deleteSync(fence);fence=null
   }
-  const shape=graph.ids.map(i=>i+s.nodes[i].type+':'+s.nodes[i].dir).join('/')+graph.edges.map(e=>e.a+e.type+e.b).join()
+  const shape=JSON.stringify(s.levels)+graph.ids.map(i=>i+s.nodes[i].type+':'+s.nodes[i].dir).join('/')+graph.edges.map(e=>e.a+e.type+e.b).join()
   if(lastShape!==shape){
    lastShape=shape;empty(fixed)
-   units=graph.ids.map(i=>[i,piece(fixed,i,s.nodes[i])])
+   units=graph.ids.map(i=>[i,piece(fixed,i,s.nodes[i],s.levels)])
    shafts=graph.edges.filter(e=>!['wire','mesh'].includes(e.type)).map(e=>[e.a,transmission(fixed,e)])
   }
   const key=preview?.pieces?JSON.stringify(preview.pieces):preview?.piece?preview.id+preview.piece.type+preview.piece.dir:''
@@ -162,7 +168,7 @@ export async function makeScene(canvas,overlay,thumbnails){
   for(const [i,set] of shafts)set(s.nodes[i].turn)
   goods.forEach((g,j)=>{
    const p=s.parcels[j];g.visible=!!p
-   if(p){const [x]=xyz(p.from);g.position.set(x+(188-x)*p.progress,7,0)}
+   if(p){g.children[0].material=[dark,silver,bright,bronze][p.out];const [x]=xyz(p.from);g.position.set(x+(188-x)*p.progress,7,0)}
   })
   air.visible=s.earned[2]&&s.tier>0||s.tier===2
   air.position.set(168*Math.sin(t*.12),65,-244)
@@ -235,7 +241,8 @@ export async function makeScene(canvas,overlay,thumbnails){
     }
     c.globalAlpha=1
    }
-   if(kind==='press'&&!n.blocked&&Math.abs(n.rpm)>1&&n.stroke<.18)for(let k=0;k<6;k++){
+   if(kind==='furnace'&&n.rate)shine(project(i,39),26*u,'#ffa44c',.4+.12*Math.sin(t*7))
+   if(kind==='press'&&n.rate&&!n.blocked&&Math.abs(n.rpm)>1&&n.stroke<.18)for(let k=0;k<6;k++){
     const [x,y]=project(i,14),f=n.stroke*5.5
     ring([x+Math.cos(k*5)*f*27*u,y+Math.sin(k*5)*f*20*u],1.7*(1-f),'#ffb74b',true)
    }
@@ -243,7 +250,7 @@ export async function makeScene(canvas,overlay,thumbnails){
    if(kind==='battery'){
     const [x,y]=project(i,37)
     c.fillStyle='#101b1d';c.fillRect(x-14,y-3,28,6)
-    c.fillStyle='#77e8c1';c.fillRect(x-13,y-2,26*n.charge/200,4)
+    c.fillStyle='#77e8c1';c.fillRect(x-13,y-2,26*n.charge/(200+150*(s.levels.battery||0)),4)
    }
    if(free)continue
    const trouble=n.blocked||n.over||def.watts&&n.on&&!n.watts
@@ -260,7 +267,7 @@ export async function makeScene(canvas,overlay,thumbnails){
   }
   if(!free&&ui.first&&selected==null&&!mode&&s.nodes[15]?.type==='engine'){
    // Compact leaders make the first machine identifiable on a narrow phone.
-   for(const [id,title,dx,dy] of [[15,'Moteur',-10,52],[18,'Dynamo',5,52],[12,'Lampe',6,-53]]){
+   for(const [id,title,dx,dy] of [[15,'Moteur',-10,52],[16,'Foreuse',18,-48]]){
     if(!s.nodes[id])continue
     const [x,y]=project(id,9)
     const tx=x+dx,ty=y+dy
