@@ -1,3 +1,15 @@
+# INFINITUM · La dernière mécanique 2.0
+
+[Jouer à la campagne](https://madec01.github.io/infinitum/) · [Ouvrir la Grande Forge](https://madec01.github.io/infinitum/forge.html)
+
+Une courte campagne de cinq chapitres sur un établi 3D. Tire le levier, monte les pignons et allume la lampe. Le journal conserve les indices et la vue Cité suit la remise en service des quartiers. Le rapport des pignons règle la vitesse et le couple. Débraye les branches inutiles dans Machines pour tenir le régime demandé. Les automates peuvent ensuite isoler les branches utiles depuis Pignons.
+
+La partie V2 utilise une sauvegarde locale distincte. La simulation tourne pendant le jeu. Les trois versions sont disponibles hors connexion après la mise en cache initiale. La verrière et la cité sont un décor fixe créé avec ImageGen. Les machines sont des modèles Blender animés, avec des lumières et des effets superposés en temps réel. Régénère les accessoires de la campagne avec `blender -b -P models/reveil.py` sous Blender 4.3.
+
+La musique originale [La Veille](veille.mp3) est publiée sous [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Voir [les notes audio](AUDIO.md).
+
+## Version précédente
+
 # INFINITUM · La Grande Forge 1.2
 
 Jeu industriel incrémental de MaDeC Games. [Jouer sur GitHub Pages](https://madec01.github.io/infinitum/).
@@ -47,7 +59,7 @@ Le rendu du hall peut prendre plusieurs minutes. Le programme utilise les modèl
 
 ## Crédits et licences
 
-Modèles, graphismes, code de jeu et bande-son créés pour MaDeC Games avec Codex et Sound. Voir AUDIO.md pour la musique et les bruitages. Tous droits réservés sur les éléments originaux dans les limites prévues par la loi. Utilisation personnelle du jeu autorisée. Three.js 0.180.0 et son chargeur GLTFLoader sont fournis sous licence MIT, reproduite dans vendor/THREE-LICENSE.txt. Pour régénérer le paquet navigateur avec three@0.180.0 et esbuild@0.25.10 installés localement, exécuter `npx esbuild three-entry.js --bundle --minify --format=esm --outfile=vendor/three.js`.
+Modèles, graphismes, code de jeu et bande-son créés pour MaDeC Games avec Codex et Sound. Voir AUDIO.md pour la musique et les bruitages. Hormis le titre CC0 La Veille, tous droits réservés sur les éléments originaux dans les limites prévues par la loi. Utilisation personnelle du jeu autorisée. Three.js 0.180.0 et son chargeur GLTFLoader sont fournis sous licence MIT, reproduite dans vendor/THREE-LICENSE.txt. Pour régénérer le paquet navigateur avec three@0.180.0 et esbuild@0.25.10 installés localement, exécuter `npx esbuild three-entry.js --bundle --minify --format=esm --outfile=vendor/three.js`.
 
 ## Transmission par pignons
 

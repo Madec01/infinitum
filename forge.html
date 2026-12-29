@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191b1a">
+<title>INFINITUM · La Grande Forge</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./icon192.png">
+<link rel="apple-touch-icon" href="./icon192.png">
+<link rel="stylesheet" href="./hud.css">
+</head>
+<body>
+<canvas id="stage"></canvas><div id="loading">Mise en route de la fonderie…</div><canvas id="world" aria-label="Archipel mécanique, glissez pour explorer"></canvas>
+<header>
+<div class="brand"><svg viewBox="0 0 64 32"><path d="M32 16C22 4 19 3 14 3a13 13 0 1 0 0 26C26 29 38 3 50 3a13 13 0 1 1 0 26c-5 0-9-3-18-13" stroke-width="5"/></svg>INFINITUM</div>
+<button id="inventory" data-act="stocks"></button>
+<button id="sound" data-act="mute" aria-label="Son"></button><button id="options" data-act="settings" aria-label="Réglages"></button>
+</header>
+<section id="title"><button id="name" data-act="map"></button><button id="hint" data-act="goal"></button></section>
+<button id="gearbox-link" data-act="pinions"></button><button id="rate" data-act="stocks"></button><div id="camera"><button data-act="rotate" aria-label="Incliner la caméra"><svg viewBox="0 0 24 24"><path d="M3 11 12 6 21 11 12 16Z M3 15L12 20 21 15M9 3H3v5M3 3l4 4"/></svg></button><button data-act="in" aria-label="Agrandir">+</button><button data-act="home" aria-label="Recentrer">⌖</button><button data-act="out" aria-label="Réduire">−</button></div>
+<div id="toasts" role="status"></div>
+<footer>
+<section id="drive"><button id="engine" data-act="engine"></button><button id="accelerate" data-act="speed"></button><button id="boost" data-act="boost"></button></section>
+<nav></nav>
+</footer>
+<dialog><div class="heading"><button id="back" data-act="back" aria-label="Retour">‹</button><h2></h2><button data-act="close" aria-label="Fermer">×</button></div><main></main></dialog>
+<script type="module" src="./play.js"></script>
+</body></html>

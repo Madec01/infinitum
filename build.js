@@ -5,6 +5,7 @@ files.push(...files.filter(f=>f.endsWith('.glb')).map(f=>f.replace('.glb','-low.
 files.push('models/pinions.glb','pinions.js')
 mkdirSync('dist',{recursive:true})
 for(const name of ['models','vendor'])mkdirSync('dist/'+name,{recursive:true})
+files.push('forge.html','story.js','veille.js','veille.css','veille.mp3','models/cite.png','models/reveil.glb')
 const hash=createHash('sha256')
 for(const f of files){copyFileSync(f,'dist/'+f);hash.update(readFileSync(f))}
 const sw=readFileSync('worker.template','utf8')

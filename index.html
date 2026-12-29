@@ -1,29 +1,27 @@
 <!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#191b1a">
-<title>INFINITUM · La Grande Forge</title>
-<link rel="manifest" href="./app.webmanifest">
-<link rel="icon" href="./icon192.png">
-<link rel="apple-touch-icon" href="./icon192.png">
-<link rel="stylesheet" href="./hud.css">
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101619">
+<title>INFINITUM · La dernière mécanique</title>
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon192.png">
+<link rel="stylesheet" href="veille.css">
 </head>
 <body>
-<canvas id="stage"></canvas><div id="loading">Mise en route de la fonderie…</div><canvas id="world" aria-label="Archipel mécanique, glissez pour explorer"></canvas>
+<div id="city"></div><div id="lights"></div><div id="shade"></div>
+<canvas id="bench" aria-label="Atelier mécanique 3D"></canvas>
 <header>
-<div class="brand"><svg viewBox="0 0 64 32"><path d="M32 16C22 4 19 3 14 3a13 13 0 1 0 0 26C26 29 38 3 50 3a13 13 0 1 1 0 26c-5 0-9-3-18-13" stroke-width="5"/></svg>INFINITUM</div>
-<button id="inventory" data-act="stocks"></button>
-<button id="sound" data-act="mute" aria-label="Son"></button><button id="options" data-act="settings" aria-label="Réglages"></button>
+<div class="brand"><svg viewBox="0 0 64 32"><path d="M32 16C22 4 19 3 14 3a13 13 0 1 0 0 26C26 29 38 3 50 3a13 13 0 1 1 0 26c-5 0-9-3-18-13" stroke-width="4"/></svg>INFINITUM</div>
+<section id="meters"></section>
+<div class="tools"><button id="mute" data-do="mute" aria-label="Son"></button><button data-do="settings" aria-label="Réglages"></button></div>
 </header>
-<section id="title"><button id="name" data-act="map"></button><button id="hint" data-act="goal"></button></section>
-<button id="gearbox-link" data-act="pinions"></button><button id="rate" data-act="stocks"></button><div id="camera"><button data-act="rotate" aria-label="Incliner la caméra"><svg viewBox="0 0 24 24"><path d="M3 11 12 6 21 11 12 16Z M3 15L12 20 21 15M9 3H3v5M3 3l4 4"/></svg></button><button data-act="in" aria-label="Agrandir">+</button><button data-act="home" aria-label="Recentrer">⌖</button><button data-act="out" aria-label="Réduire">−</button></div>
-<div id="toasts" role="status"></div>
+<main><div id="chapter"></div><h1></h1><p id="story"></p><div id="progress"></div></main>
+<button id="aim" data-do="go" aria-label="Objectif" hidden></button>
+<aside><button data-do="plus" aria-label="Zoom avant">+</button><button data-do="home" aria-label="Recentrer"></button><button data-do="minus" aria-label="Zoom arrière">−</button></aside>
 <footer>
-<section id="drive"><button id="engine" data-act="engine"></button><button id="accelerate" data-act="speed"></button><button id="boost" data-act="boost"></button></section>
-<nav></nav>
+<button data-do="journal">Journal</button><button data-do="city">Cité</button>
+<button id="go" data-do="go" disabled>Chargement…</button>
+<button data-do="drive">Pignons</button><button data-do="machines">Machines</button>
 </footer>
-<dialog><div class="heading"><button id="back" data-act="back" aria-label="Retour">‹</button><h2></h2><button data-act="close" aria-label="Fermer">×</button></div><main></main></dialog>
-<script type="module" src="./play.js"></script>
+<dialog><div class="top"><small>INFINITUM</small><button data-do="close" aria-label="Fermer">×</button></div><article></article></dialog>
+<script type="module" src="veille.js"></script>
 </body></html>
