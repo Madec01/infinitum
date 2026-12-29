@@ -1,3 +1,4 @@
+import {cameraControls} from './camera.js'
 import {storyScene} from './workshop.js'
 import {initial,stats,status,tick,advance,goals,chapters,machines,installed,restore} from './story.js'
 import {board,resetBoard,selectPin,readout} from './board.js'
@@ -13,6 +14,7 @@ const paths={
  mute:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q25 12 19 19',
  off:'M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15',
  settings:'M3 6H6M10 6H21M6 4H10V8H6ZM3 12H14M18 12H21M14 10H18V14H14ZM3 18H7M11 18H21M7 16H11V20H7Z',
+ free:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',
  home:'M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M12 2V7M12 17V22M2 12H7M17 12H22',
  power:'M14 2L4 14H11L10 22L20 9H13Z',
  speed:'M3 18A10 10 0 1 1 21 18ZM12 14L17 8M3 12H5M12 4V6M19 12H21',
@@ -24,7 +26,7 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'
 for(const b of document.querySelectorAll('button[data-do]'))if(b.id!=='aim'&&paths[b.dataset.do])b.insertAdjacentHTML('afterbegin',icon(b.dataset.do))
 $('#meters').innerHTML=['power','speed','battery'].map((v,i)=>'<span>'+icon(v)+'<strong>0</strong><em>'+['W','tr/min','J'][i]+'</em></span>').join('')
 const meters=document.querySelectorAll('strong')
-let s=initial(),migration=false,draw,zoom=1,angle=-.12,drag,project
+let s=initial(),migration=false,draw,project
 try{
  const current=localStorage.getItem(key)
  s=restore(JSON.parse(current||localStorage.getItem(oldKey)))
@@ -143,7 +145,7 @@ function action(a){
   if(s.step===26)return panel('journal')
   if(advance(s)){
    sound('buy');if(s.step===1||s.step===14)hiss()
-   zoom=1;angle=-.12;scene()
+   scene()
   }
  }else if(k==='close')dialog.close()
  else if(k==='pin'){selectPin(s,v);panel('board')}
@@ -160,10 +162,9 @@ function action(a){
  else if(k==='upgrade'){
   if(s.charge>=100&&s.level<4){s.charge-=100;s.level++;sound('buy');panel('machines')}
   else{sound('fail');$('article button[data-do=upgrade]').textContent='Batterie insuffisante · 100 J requis'}
- }else if(k==='restart'||k==='recover'){s=k==='recover'?restore(JSON.parse(localStorage.getItem(oldKey))):initial();sceneKey='';zoom=1;angle=-.12;dialog.close();scene()}
+ }else if(k==='restart'||k==='recover'){s=k==='recover'?restore(JSON.parse(localStorage.getItem(oldKey))):initial();sceneKey='';camera.home();dialog.close();scene()}
  else if(k==='mute'){s.muted=!s.muted;volume()}
- else if(k==='home'){zoom=1;angle=-.12}
- else if(k==='plus'||k==='minus')zoom=Math.max(.65,Math.min(1.7,zoom*(k==='plus'?1.15:1/1.15)))
+ else if(['home','free','plus','minus'].includes(k))camera.action(k)
  else if(k==='update')navigator.serviceWorker?.getRegistration().then(async r=>{await r?.update();r?.waiting?.postMessage('activate');setTimeout(()=>location.reload(),600)})
  else panel(k)
  save();hud()
@@ -173,20 +174,16 @@ document.onclick=e=>{
  if(b)action(b.dataset.do)
  else if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()
 }
-canvas.onpointerdown=e=>{drag=[e.clientX,angle];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(drag)angle=drag[1]+(drag[0]-e.clientX)/220}
-canvas.onpointercancel=()=>drag=null
-canvas.onpointerup=e=>{
- if(drag&&Math.abs(e.clientX-drag[0])<6&&project){
-  const [x,y]=project(-166,15,119)
-  const [cx,cy]=project(0,0,0)
-  if(Math.abs(e.clientX-cx)>innerWidth*.45||Math.abs(e.clientY-cy)>innerHeight*.32){drag=null;return}
-  if(Math.hypot(x-e.clientX,y-e.clientY)<55&&s.step>=3)panel('drive')
-  else if(s.step===1)panel('steam')
-  else if(s.step>=5)panel('machines')
- }
- drag=null
-}
+const camera=cameraControls(canvas,e=>{
+ if(!project)return
+ const [x,y]=project(-166,15,119)
+ const [cx,cy]=project(0,0,0)
+ const radius=[project(240,0,0),project(0,0,240)].map(([a,b])=>Math.hypot(a-cx,b-cy))
+ if(Math.hypot(e.clientX-cx,e.clientY-cy)>Math.max(...radius)*1.35)return
+ if(Math.hypot(x-e.clientX,y-e.clientY)<Math.max(32,Math.max(...radius)/4)&&s.step>=3)panel('drive')
+ else if(s.step===1)panel('steam')
+ else if(s.step>=5)panel('machines')
+})
 let last=performance.now(),refresh=0,sceneKey=''
 function frame(t){
  const dt=Math.max(0,Math.min(1,(t-last)/1000));last=t
@@ -198,22 +195,20 @@ function frame(t){
  if(Math.floor(old/3)!==Math.floor(s.turn/3))hiss()
  if(t>refresh){hud();refresh=t+150}
  // Keep the simulation running when the bench is obscured or at rest.
- const viewKey=[innerWidth,innerHeight,zoom,angle].join()
+ const {zoom,angle,x:panX,y:panY,free}=camera.view
+ document.body.classList.toggle('magnified',zoom>1)
+ const viewKey=[innerWidth,innerHeight,zoom,angle,panX,panY,free].join()
  if(project&&(dialog.open||(!s.step&&sceneKey===viewKey))){
   requestAnimationFrame(frame)
   return
  }
- const w=innerWidth,h=innerHeight,mobile=w<=950,short=h<=540
- const bottom=short?h-60:h-(mobile?173:130)
- const top=short?65:Math.max($('main').getBoundingClientRect().bottom+6,h*.34)
- const scale=Math.min(w/(short?840:mobile?545:560),Math.max(135,bottom-top)/314,2.65)
- const cy=(bottom+top)/2+scale*12
- canvas.style.left=short?'13%':'0'
- const projection=draw(s,pairs[s.ratio].ratio,t/1000,w,h,zoom,angle,cy,scale)
+ const w=innerWidth,h=innerHeight
+ const {x:cx,y:cy,scale}=camera.layout(w,h)
+ const projection=draw(s,pairs[s.ratio].ratio,t/1000,w,h,zoom,angle,cy,scale,cx)
  if(projection){project=projection;sceneKey=s.step?'':viewKey}
  if(project&&[0,2,7].includes(s.step)){
   const [x,y]=project(...({0:[0,40,111],2:[-166,14,119],7:[0,48,-139]})[s.step])
-  $('#aim').style.left=x+(short?w*.13:0)+'px';$('#aim').style.top=y+'px'
+  $('#aim').style.left=x+'px';$('#aim').style.top=y+'px'
  }
  requestAnimationFrame(frame)
 }
