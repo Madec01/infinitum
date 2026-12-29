@@ -50,16 +50,31 @@ export function fresh(){
 export const era=s=>s.poles.some(p=>p.id==='cosmos')?2:s.poles.length>1?1:0
 export const can=(s,c)=>Object.entries(c).every(([k,n])=>s.stock[k]>=n)
 const active=(p,k)=>p.parts.some(v=>v?.type===k&&v.on)
+// All pairs share the same 54-unit centre distance and module 1.8.
+export const pairs=[20,24,30,36,40].map(input=>({
+ input,output:60-input,ratio:input/(60-input)
+}))
+export const efficiency=.96
+export function transmission(ratio){
+ return pairs.find(pair=>pair.ratio===ratio)
+}
 export function power(s,p){
  let demand=7+2*(p.speed-1)+p.slots-1,extra=drives[p.drive][1]
  for(const part of p.parts)if(part?.on)demand+=machines[part.type][1]
  if(p.drive==='steam'&&p.heat<40||['bio','electric'].includes(p.drive)&&!p.fuel||p.drive==='fusion'&&p.heat>=85)extra=0
  if(p.drive==='gravity')extra+=p.parts.filter(Boolean).length*4
  const supply=10+(p.motor-1)*5+extra+(s.projects>=2?4:0)+(s.projects>=5?50:0)
- demand=Math.ceil(demand*p.ratio*(s.tech.includes(1)?.8:1))
+ demand=demand*p.ratio*(s.tech.includes(1)?.8:1)/efficiency
  const load=demand/supply
- const rpm=p.off?0:15*(1+.48*(p.speed-1))*p.ratio*Math.min(1,1/load)*(p.boost?2.5:1)*(p.drive==='time'?2:1)*(p.hot?.55:1)
- return {supply,demand,load,rpm}
+ const nominal=15*(1+.48*(p.speed-1))*(p.boost?2.5:1)*(p.drive==='time'?2:1)*(p.hot?.55:1)
+ // Above rated torque the drive slips. Excess load is dissipated as heat.
+ const slip=Math.min(1,1/load)
+ const inputRpm=p.off?0:nominal*slip**1.5
+ const rpm=inputRpm*p.ratio
+ const outputKW=p.off?0:Math.min(demand,supply)*efficiency*Math.sqrt(slip)
+ const torqueGain=efficiency/p.ratio
+ const ratedTorque=supply*60000/(2*Math.PI*nominal)*torqueGain
+ return {supply,demand,load,rpm,inputRpm,outputKW,torqueGain,ratedTorque}
 }
 export function cost(p,key){
  return key==='motor'?{ingot:Math.ceil(6*1.85**(p.motor-1))}:key==='slots'?{ingot:p.slots===1?10:48}:{ingot:Math.ceil(3*1.78**(p.speed-1))}
@@ -97,7 +112,7 @@ export function transact(s,index,op,key,slot){
    p.unlocked.push(key)
   }
   p.drive=key;p.fuel=0;break
- case 'ratio':if(![.5,1,1.5].includes(key))return false;p.ratio=key;break
+ case 'ratio':if(!transmission(key))return false;p.ratio=key;break
  case 'reserve':s.reserve=!s.reserve;break
  case 'clutch':p.off=!p.off;break
  case 'boost':if(p.charge<100||p.off||p.boost)return false;p.charge=0;p.boost=80;break
@@ -107,7 +122,7 @@ export function transact(s,index,op,key,slot){
   s.tech.push(key);break
  default:return false
  }
- s.log.push([s.tick,index,op,key,slot]);if(s.log.length>60)s.log.shift()
+ s.log.push([s.tick,index,op,key??null,Number.isFinite(slot)?slot:null]);if(s.log.length>60)s.log.shift()
  return true
 }
 const limit=1e9
@@ -151,8 +166,8 @@ function step(s,emit){
    p.charge=Math.min(100,p.charge+(active(p,'storage')?.5:.25))
    if(s.tech.includes(2)&&p.charge>=100&&p.heat<65){p.boost=80;p.charge=0}
   }
-  const {rpm}=power(s,p)
-  const target=Math.max(22,24+rpm*.75+(p.drive==='fusion'?20:0)-(active(p,'fan')?26:0)-(s.poles.some(q=>q.id==='grove'&&!q.off)?6:0))
+  const {rpm,load}=power(s,p)
+  const target=Math.max(22,24+rpm*.75+Math.max(0,load-1)*12+(p.drive==='fusion'?20:0)-(active(p,'fan')?26:0)-(s.poles.some(q=>q.id==='grove'&&!q.off)?6:0))
   p.heat+=(target-p.heat)*.009
   if(p.heat>85)p.hot=true
   if(p.heat<76)p.hot=false
@@ -194,6 +209,8 @@ function step(s,emit){
   if(hits>=3&&!p.resonance){p.resonance=50;p.combo++;emit?.(p,'resonance',2,-1)}
   p.phase=end
   }
+  // Six output turns cover every fractional input phase in the gearbox.
+  if(finalPhase>=unit)p.turns=((p.turns||0)+Math.floor(finalPhase/unit))%6
   p.phase=finalPhase%unit
  }
 }

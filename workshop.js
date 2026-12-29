@@ -1,6 +1,6 @@
 import {finish} from './finish.js'
 import * as T from './vendor/three.js'
-import {power,sites,unit} from './factory.js'
+import {power,sites,unit,transmission} from './factory.js'
 export const places=[[0,0],[610,0],[-610,0],[-305,-540],[305,-540],[305,540],[-305,540]]
 export const ports=[[60,-120],[60,120],[-60,-120],[-60,120]]
 const tau=Math.PI*2
@@ -97,9 +97,35 @@ function bridge(scene,p){
  const parcel=cargo(node,sites[p.id][3],0,4,0,1.35)
  return s=>{parcel.visible=p.transit>0;parcel.position.x=length-145-((s.tick%30+s.remainder/100)/30)*(length-290)}
 }
+function gearbox(root,p){
+ const {input,output}=transmission(p.ratio)
+ const base=group(root,-166,0,119)
+ box(base,black,0,5,0,83,10,135)
+ for(const x of [-40,40])box(base,brass,x,10,0,2,2,132)
+ for(const z of [-27,27])box(base,pipe,0,11,z,10,6,10)
+ // The output shaft and its return belt run beneath the work deck.
+ box(base,rubber,0,9,-77,14,4,43)
+ batch(base)
+ const gear=(n,z)=>{
+  const name='P'+n
+  const mesh=assets.pinions.scene.getObjectByName(name).clone()
+  mesh.position.set(0,0,0)
+  const clip=assets.pinions.animations.find(a=>a.name===name+'Action')
+  const fixture=group(base,0,14,z)
+  return animated({scene:mesh,animations:[clip]},fixture)
+ }
+ const driver=gear(input,-27),driven=gear(output,27)
+ return phase=>{
+  const shaft=-(phase+(p.turns||0))/p.ratio
+  driver.set(.25+shaft)
+  driven.set(.75+.5/output+phase)
+  return shaft
+ }
+}
 function station(scene,p,s){
  const [x,z]=places[p.place],root=group(scene,x,0,z)
  root.add(assets.deck.scene.clone())
+ const gears=gearbox(root,p)
  const motor=animated(assets.engine,root,-170,1,0)
  const furnace=animated(p.id==='forge'?assets.foundry:assets.shops,root,175,0,-28)
  for(const child of furnace.node.children)child.visible=p.id==='forge'?['Smelter','DoorL','DoorR'].includes(child.name):child.name.startsWith(p.id)
@@ -141,7 +167,7 @@ function station(scene,p,s){
  batch(machinery)
  return {root,update(t,reduced){
   let a=p.phase/unit+(reduced?0:s.remainder/100*power(s,p).rpm/600)
-  motor.set(a*3);furnace.set(a*p.slots)
+  motor.set(gears(a));furnace.set(a*p.slots)
   wheels[0].set(a);wheels[1].set(.5-a);wheels[0].nested?.()
   let j=2
   for(const [i,v] of p.parts.entries())if(v)wheels[j++].set(v.on?(i<2?a-.5:-a):0)
@@ -165,7 +191,9 @@ export async function createScene(canvas){
  await Promise.all(['deck','engine','gear','foundry','airship','shops'].map(async name=>{
   ;[full[name],low[name]]=await Promise.all(['','-low'].map(ext=>loader.loadAsync('./models/'+name+ext+'.glb')))
  }))
+ full.pinions=await loader.loadAsync('./models/pinions.glb')
  finish(full);finish(low)
+ low.pinions=full.pinions
 
  let state,parts=[],layout='',lastSize=''
  const row=new T.Group();scene.add(row)
@@ -184,7 +212,7 @@ export async function createScene(canvas){
   const size=[w,h,quality].join()
   if(size!==lastSize){renderer.setPixelRatio(quality);renderer.setSize(w,h,false);lastSize=size}
   const detail=reduced||cam.z<.58?-1:selected
-  const hash=detail+':'+s.poles.map(p=>[p.motor,p.slots,...p.parts.map(v=>v?.type)].join()).join('/')+s.projects+':'+s.stage
+  const hash=detail+':'+s.poles.map(p=>[p.motor,p.ratio,p.slots,...p.parts.map(v=>v?.type)].join()).join('/')+s.projects+':'+s.stage
   if(state!==s||layout!==hash){
    row.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose()})
    row.clear();parts=s.poles.map(p=>{assets=p.place===detail?full:low;return station(row,p,s)});layout=hash;state=s

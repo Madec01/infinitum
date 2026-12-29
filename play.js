@@ -3,7 +3,8 @@ import {pic} from './stock-icons.js'
 import {svg,$,row} from './ui.js'
 import {mix,sound,unlock} from './audio.js'
 import {save,acquire,restore,catchup} from './archive.js'
-import {power,rate,era,sites,machines,drives,labels,transact,can,cost,projectCost,projects,discoveries,showcase} from './factory.js'
+import {panel,preview} from './pinions.js'
+import {transmission,power,rate,era,sites,machines,drives,labels,transact,can,cost,projectCost,projects,discoveries,showcase} from './factory.js'
 const dialog=$('dialog'),body=$('main'),prefKey='madec.isles.settings'
 const prefs={music:.48,fx:.65,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,...JSON.parse(localStorage.getItem(prefKey)||'{}')}
 let s,real,index=0,owner=false,release,tab='',stack=[],toastTimer,install,update,cached=false,prev=0,painted=0,lastSave=0
@@ -73,16 +74,18 @@ function hud(){
  const keys=[...new Set(['ingot','plate',k,'wire',era(s)===2?'star':'energy'])]
  set('#inventory',keys.slice(0,innerWidth<700?3:innerWidth<980?3:5).map(key=>'<span class="stat">'+pic(key)+fmt(s.stock[key])+'</span>').join('')+ico('box'))
  set('#rate',pic(k)+'+'+fmt(rate(s,p))+' / min')
+ set('#gearbox-link','Pignons<small>'+transmission(p.ratio).input+' / '+transmission(p.ratio).output+' dents</small>')
  set('#name',(real?'Démo · ':'')+sites[p.id][0]+' · '+Math.round(a.rpm)+' tr/min')
  set('#hint',goal()[1])
  const color=a.load>1?'bad':''
- set('#engine',row('<b>Moteur '+p.motor+'</b>','<small class="'+color+'">'+a.demand+'/'+a.supply+' kW</small>')+
+ set('#engine',row('<b>Moteur '+p.motor+'</b>','<small class="'+color+'">'+fmt(a.demand)+'/'+a.supply+' kW</small>')+
  '<div class="'+color+'"><progress max="'+a.supply+'" value="'+a.demand+'"></progress></div>'+
  row('<small class="'+(p.heat>85?'bad':'')+'">'+Math.round(p.heat)+' °C</small>','<small>'+(p.off?'Arrêt':a.load>1?'Surcharge':Math.round(100*a.load)+' %')+'</small>'))
  set('#accelerate',p.speed===12?'Vitesse max.':'Accélérer<small>'+bill(cost(p,'speed'))+'</small>')
  $('#accelerate').disabled=p.speed===12
  set('#boost',svg('energy')+(p.boost?Math.ceil(p.boost/10)+' s':p.charge>=100?'Turbo':Math.floor(p.charge)+' %'))
  if(dialog.open){
+  if(tab.startsWith('pinions'))preview(s,p,prefs.reduced)
   for(const el of body.querySelectorAll('[data-cost]'))el.disabled=!can(s,JSON.parse(el.dataset.cost))
   for(const el of body.querySelectorAll('[data-count]'))el.textContent=fmt(s.stock[el.dataset.count])
   if($('#rpm'))$('#rpm').textContent=Math.round(a.rpm)+' tr/min · '+Math.round(p.heat)+' °C'
@@ -104,14 +107,15 @@ function open(id,replace=false){
  const show=(title,html)=>page(title,html,keep)
  const counts=keys=>row(...[keys.map(k=>'<span>'+pic(k)+' <b data-count="'+k+'">'+fmt(s.stock[k])+'</b></span>').join(''),''])
  switch(key){
+ case 'pinions':show('Pignons de transmission',panel(p,arg?+arg:p.ratio));break
  case 'gear':
   show('Transmission',card(row(pic(def[1])+bold(labels[def[1]])+' + '+pic(def[2]),'→ '+pic(def[3])+labels[def[3]])+desc(def[5])+'<em id="rpm"></em>'+desc(p.slots+' secteur(s) actif(s) par roue. '+Math.round(a.rpm*p.slots)+' contacts principaux par minute.'))+
   counts(['ingot','plate'])+(p.speed<12?purchase('speed',cost(p,'speed'),'Accélérer'):'')+
   (p.slots<4?purchase('slots',cost(p,'slots'),'Passer à '+p.slots*2+' secteurs'):'')+
-  card(bold('Boîte de vitesses')+desc('Un rapport plus élevé augmente la vitesse et la puissance demandée.')+row([.5,1,1.5].map(r=>btn('ratio:'+r,'× '+fmt(r),p.ratio===r?'selected':'')).join(''),''))+btn('engine','Régler le moteur'));break
+  btn('pinions','Pignons · '+transmission(p.ratio).input+' / '+transmission(p.ratio).output+' dents')+btn('engine','Régler le moteur'));break
  case 'engine':
-  show('Moteur · niveau '+p.motor,card(row(bold(drives[p.drive][0]),'<em id="rpm"></em>')+desc('Demande de '+a.demand+' kW pour '+a.supply+' kW disponibles. '+(a.load>1?'Les roues ralentissent de '+Math.round(100-100/a.load)+' %.':'La transmission tourne à plein régime.'))+desc('Au-delà de 85 °C la vitesse baisse de 45 %. Le turbo multiplie la vitesse par 2,5 pendant 8 secondes puis se recharge en 40 secondes.'))+
-  counts(['ingot','energy','seed'])+(p.motor<12?purchase('motor',cost(p,'motor'),'Ajouter 5 kW'):'')+btn('clutch',p.off?'Réembrayer':'Débrayer ce pôle')+btn('gear','Rapport et secteurs')+
+  show('Moteur · niveau '+p.motor,card(row(bold(drives[p.drive][0]),'<em id="rpm"></em>')+desc('Demande de '+fmt(a.demand)+' kW pour '+a.supply+' kW disponibles. '+(a.load>1?'Les roues ralentissent de '+Math.round(100-100/a.load)+' %.':'La transmission tourne à plein régime.'))+desc('Au-delà de 85 °C la vitesse baisse de 45 %. Le turbo multiplie la vitesse par 2,5 pendant 8 secondes puis se recharge en 40 secondes.'))+
+  counts(['ingot','energy','seed'])+(p.motor<12?purchase('motor',cost(p,'motor'),'Ajouter 5 kW'):'')+btn('clutch',p.off?'Réembrayer':'Débrayer ce pôle')+btn('pinions','Changer de pignons')+btn('gear','Secteurs et cadence')+
   Object.entries(drives).map(([id,[name,kw,c,info]])=>card(row(bold(name),kw?'+'+kw+' kW':'Base')+desc(info)+(p.drive===id?'<em>Installé</em>':p.unlocked.includes(id)?btn('drive:'+id,'Sélectionner'):purchase('drive:'+id,c)))).join(''));break
  case 'build':
   show('Construire',desc('Choisis un emplacement sur ce pôle. Chaque machine active demande de la puissance.')+
@@ -150,7 +154,7 @@ function open(id,replace=false){
   ['music','fx'].map((k,i)=>row(i?'Effets':'Musique','<input type="range" min="0" max="1" step=".01" id="'+k+'" value="'+prefs[k]+'">')).join('')+
   row('Mode allégé · mouvements réduits','<input type="checkbox" id="reduced" '+(prefs.reduced?'checked':'')+'>')+
   card(bold(cached?'Prêt hors connexion':'Cache en préparation')+desc('Dans Chrome sur Android, ouvre ⋮ puis « Ajouter à l’écran d’accueil ».')+(install?btn('install','Installer'):'')+(update?btn('update','Mettre à jour'):'')+
-  '<a href="./classique.html">Mode classique · ancienne partie</a><small>INFINITUM · La Grande Forge 1.1<br>MaDeC Games · Musique originale avec Sound</small>'))
+  '<a href="./classique.html">Mode classique · ancienne partie</a><small>INFINITUM · La Grande Forge 1.2<br>MaDeC Games · Musique originale avec Sound</small>'))
   for(const k of ['music','fx','reduced'])$('#'+k).oninput=e=>{prefs[k]=k==='reduced'?e.target.checked:+e.target.value;if(k!=='reduced')prefs.mute=false;audio()};break
  }
 }
@@ -167,6 +171,7 @@ function act(action){
  case 'close':close();return
  case 'back':if(stack.length)open(stack.pop(),true);else close();return
  case 'mute':prefs.mute=!prefs.mute;audio();return
+ case 'try':open('pinions:'+key,true);return
  case 'goal':open(goal()[0]);return
  case 'in':case 'out':scene.zoom(op==='in'?1.3:.76);return
  case 'rotate':scene.rotate();return
@@ -203,6 +208,7 @@ function act(action){
   }else if(op==='deliver'||op==='research'||op==='reserve')open(tab)
   else{
    close()
+   if(op==='ratio')message('Rapport appliqué · '+fmt(power(s,p).rpm)+' tr/min')
    if(op==='boost')message('Turbo ×2,5 · 8 secondes')
    if(op==='speed')message('Vitesse · '+Math.round(power(s,p).rpm)+' tr/min')
    if(power(s,p).load>1)message('Surcharge · touche le moteur pour ajouter 5 kW')
