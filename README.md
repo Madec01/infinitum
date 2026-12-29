@@ -1,6 +1,8 @@
-# INFINITUM · La dernière mécanique 2.1
+# INFINITUM · La dernière mécanique 2.2
 
 [Jouer à la campagne](https://madec01.github.io/infinitum/) · [Ouvrir la Grande Forge](https://madec01.github.io/infinitum/forge.html)
+
+**Caméra** — Pince le plateau ou utilise la molette pour zoomer autour du point visé. Glisse pour tourner en vue d’ensemble ou pour déplacer le plateau agrandi. « Tout voir » recadre le plateau. « Vue libre » masque les instruments et les objectifs. Au clavier, utilise +, −, 0 et Échap.
 
 Une campagne de neuf chapitres sur un établi 3D. Chaque machine arrive avec son propre objectif. Le moteur, les pignons et la dynamo s’apprennent séparément.
 

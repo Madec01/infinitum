@@ -311,7 +311,7 @@ export async function storyScene(canvas){
  const bots=Array.from({length:6},(_,i)=>cargo(root,'robot',0,0,0,1.35))
  const socket=group(root)
  let last=-1,gears,leverPosition=0,previousSize=''
- return (s,ratio,t,w,h,zoom,angle,cy,scale)=>{
+ return (s,ratio,t,w,h,zoom,angle,cy,scale,cx)=>{
   if(fence){
    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return
    gl.deleteSync(fence);fence=null
@@ -322,7 +322,7 @@ export async function storyScene(canvas){
    renderer.setSize(w,h,false);previousSize=size
   }
   const u=scale*zoom
-  camera.left=-w/2/u;camera.right=w/2/u;camera.top=cy/u;camera.bottom=-(h-cy)/u
+  camera.left=-cx/u;camera.right=(w-cx)/u;camera.top=cy/u;camera.bottom=-(h-cy)/u
   camera.position.set(875*Math.sin(angle),620,875*Math.cos(angle));camera.lookAt(0,0,0)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   if(last!==ratio){
