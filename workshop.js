@@ -1,3 +1,4 @@
+import {stats,installed,lines} from './story.js'
 import {finish} from './finish.js'
 import * as T from './vendor/three.js'
 import {power,sites,unit,transmission} from './factory.js'
@@ -251,17 +252,42 @@ export async function storyScene(canvas){
  root.add(full.deck.scene)
  const motor=animated(full.engine,root,-170,1,0)
  const mount=(kind,x,z,source=full.reveil)=>{
-  const a=animated(source,root,x,1,z)
+  const base=group(root,x,0,z)
+  const a=animated(source,base,0,1,0)
   for(const child of a.node.children)child.visible=child.name.startsWith(kind)
-  shadow(root,x,z,115,115)
-  return a
+  shadow(base,0,0,115,115)
+  return {node:base,set:a.set}
  }
  const lever=mount('Switch',0,145)
- mount('Lamp',0,-139)
+ const lantern=mount('Lamp',0,-139)
  const light=flare(root,0,54,-139,145,0xffac41)
  const core=flare(root,0,51,-139,56,0xffe491)
  const dyn=mount('cable',170,0,full.shops)
  const charge=flare(root,170,80,0,80,0x52eeff)
+ const battery=group(root,115,3,-76)
+ box(battery,black,0,9,0,45,19,33)
+ for(const x of [-18,18])box(battery,brass,x,10,0,3,22,34)
+ const red=metal(0xbd381d),blue=metal(0x2989ad)
+ const leads=[
+  [[160,-32],[160,-64],[128,-64],[128,-76]],
+  [[176,-32],[176,-54],[101,-54],[101,-76]],
+  [[128,-76],[128,-92],[109,-92],[109,-130]],
+  [[109,-130],[109,-168],[9,-168],[9,-145]],
+  [[101,-76],[101,-161],[16,-161],[16,-143]],
+  [[128,-76],[128,-101],[195,-101],[195,-170]],
+  [[101,-76],[101,-45],[201,-45],[201,-170]]
+ ].map((points,i)=>{
+  const g=group(root),mat=[1,4,6].includes(i)?blue:red
+  const y=24+i*.75
+  points.forEach(([x,z],j)=>{
+   if(!j||j===points.length-1)box(g,brass,x,y-5,z,6,13,6)
+   if(!j)return
+   const [a,b]=points[j-1]
+   box(g,mat,(a+x)/2,y,(b+z)/2,Math.abs(a-x)+2.5,2.5,Math.abs(b-z)+2.5)
+  })
+  batch(g)
+  return g
+ })
  const extra=[mount('Press',60,125),mount('hydro',-60,-118,full.shops),mount('Clock',-60,125),mount('cosmos',60,-118,full.shops)]
  const fittings=group(root)
  for(const x of [-120,120])for(const z of [-8,8])box(fittings,brass,x,7,z,73,6,5)
@@ -303,20 +329,24 @@ export async function storyScene(canvas){
    socket.traverse(o=>{if(o.isInstancedMesh)o.dispose()})
    socket.clear();gears=gearbox(socket,{ratio});last=ratio
   }
-  socket.visible=s.step>=2
+  const p=stats(s),built=installed(s)
+  socket.visible=s.step>=3
+  dyn.node.visible= battery.visible=built[0]
+  lantern.node.visible=s.step>=8
+  leads.forEach((g,i)=>g.visible=s.wires.includes(lines[i]))
   motor.set(socket.visible?gears(s.turn):-s.turn)
   leverPosition=s.step?leverPosition+(.998-leverPosition)*.18:0
   lever.set(leverPosition)
   const a=socket.visible?s.turn:0
   wheels[0].set(a);wheels[1].set(.5-a)
-  sector[0].visible=sector[1].visible=s.step>=7
+  sector[0].visible=sector[1].visible=s.step>=19
   sector[0].rotation.y=-tau*a
   sector[1].rotation.y=Math.PI-Math.PI/24+tau*(a+s.offset/6)
   dyn.set(s.spin[0])
-  extra.forEach((v,i)=>{v.node.visible=s.step>=[4,5,6,11][i];v.set(s.spin[i+1])})
-  light.material.opacity=s.step>=3?.85+Math.sin(t*7)*.04:0
-  core.material.opacity=s.step>=3?1:0
-  charge.material.opacity=socket.visible&&s.on[0]?.55+.2*Math.sin(a*tau*2):0
+  extra.forEach((v,i)=>{v.node.visible=built[i+1];v.set(s.spin[i+1])})
+  light.material.opacity=p.lit?.85+Math.sin(t*7)*.04:0
+  core.material.opacity=p.lit?1:0
+  charge.material.opacity=p.watts>0?.55+.2*Math.sin(a*tau*2):0
   vapour.forEach((o,i)=>{
    const f=(t*.47+i/10)%1
    o.position.set(-183+f*23+6*Math.sin(f*12+i),105+f*92,-17)
@@ -324,7 +354,7 @@ export async function storyScene(canvas){
    o.material.opacity=s.step?.14*Math.sin(Math.PI*f):0
   })
   bots.forEach((bot,i)=>{
-   bot.visible=s.step>=8
+   bot.visible=s.step>=20
    bot.position.set((i<3?-1:1)*(83+(i%3)*31),5+Math.abs(Math.sin(t*5+i))*2,174)
    bot.rotation.y=.35*Math.sin(t+i)
   })
