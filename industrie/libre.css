@@ -197,3 +197,23 @@ aside [data-act=layer]{font-size:12px;padding:4px 8px;color:#90ecea}
 article select,article input{font:inherit;background:#0d191e;color:#ffe0a3;border:1px solid #836848;min-width:0;width:100%;border-radius:6px;padding:8px 4px;min-height:44px}
 .logic{display:grid;grid-template-columns:1fr 54px 74px;gap:4px}
 .row input{width:75px}
+.pan{overflow-x:auto;border:1px solid #977144;border-radius:8px;overscroll-behavior:contain}
+.city{position:relative;width:800px;height:346px}
+.city svg{width:100%;height:100%;stroke:none;stroke-width:1}
+.city button{position:absolute;border-radius:50%;width:40px;height:40px;min-height:40px;min-width:40px;padding:0;justify-content:center;transform:translate(-50%,-50%);margin:0;border:2px solid #e4ad64;background:#11202deb}
+.city .lit{background:#11322b;color:#9beaca;border-color:#96ebc9}
+.city .ready{background:#ffcf80;color:#41220c;box-shadow:0 0 17px #ffc14b}
+.city .plume{animation:chimney 5s infinite linear}
+.city .tram{animation:tram 17s linear infinite}
+.city .tide{animation:tide 3s infinite linear}
+.city .lifting{animation:lift 3s infinite alternate ease-in-out}
+.city .air{animation:airship 36s infinite alternate ease-in-out}
+.city .spin{animation:rotation 10s infinite linear}
+@keyframes chimney{0%{opacity:.5}to{transform:translate(31px,-75px) scale(2.4);opacity:0}}
+@keyframes tide{to{transform:translateX(33px)}}
+@keyframes lift{to{transform:translateY(-42px)}}
+@keyframes airship{from{transform:translate(56px,50px)}to{transform:translate(733px,36px)}}
+@keyframes tram{from{transform:translateX(-212px)}to{transform:translateX(820px)}}
+@keyframes rotation{to{transform:rotate(360deg)}}
+aside button[data-act=city]{font-size:13px;padding:5px}
+@media(min-width:650px){dialog:has(.pan){width:min(94vw,850px)}}

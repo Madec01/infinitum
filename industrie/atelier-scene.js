@@ -1,3 +1,4 @@
+import {storage} from './districts.js'
 import {paint} from './diagnostic.js'
 import * as T from '../vendor/three.js'
 import {finish} from '../finish.js'
@@ -270,7 +271,7 @@ export async function makeScene(canvas,overlay,thumbnails){
    if(kind==='battery'){
     const [x,y]=project(i,37)
     c.fillStyle='#101b1d';c.fillRect(x-14,y-3,28,6)
-    c.fillStyle='#77e8c1';c.fillRect(x-13,y-2,26*n.charge/(200+150*(s.levels.battery||0)),4)
+    c.fillStyle='#77e8c1';c.fillRect(x-13,y-2,26*n.charge/(storage(s)),4)
    }
    if(free)continue
    const trouble=n.blocked||n.over||def.watts&&n.on&&!n.watts

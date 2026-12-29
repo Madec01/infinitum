@@ -127,3 +127,25 @@ test('offline replay capped, a variant does not gain resources on load',()=>{
  assert.equal(load('1').savedAt,0)
  delete globalThis.localStorage
 })
+import {limit,batch} from './economy.js'
+import {storage} from './districts.js'
+test('city milestones consume real resources once and unlock distinct capacities',()=>{
+ let s=line()
+ advance(s,100)
+ const slots=limit(s,2)
+ assert.throws(()=>edit(s,{kind:'restore',id:6}))
+ s.reserve[1]=48;s.reserve[2]=48
+ advance(s,110)
+ s=edit(s,{kind:'restore',id:0})
+ assert.equal(limit(s,2),1.5*slots)
+ assert.throws(()=>edit(s,{kind:'restore',id:0}))
+ balance(s)
+ s.nodes[21]=node('battery');s.nodes[22]=node('battery');s.nodes[23]=node('battery')
+ for(const id of [21,22,23])s.nodes[id].charge=180
+ s.reserve[2]=48
+ advance(s,250)
+ s=edit(s,{kind:'restore',id:1})
+ assert.equal(batch(s,'drill')[2],6)
+ assert.equal(storage(s),200)
+ balance(s)
+})

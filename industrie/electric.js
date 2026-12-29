@@ -1,3 +1,4 @@
+import {storage} from './districts.js'
 import {parts} from './parts.js'
 
 // Cables are two-conductor runs. Every connected island has its own bus.
@@ -39,8 +40,8 @@ export function regulate(s,networks){
   if(!n.controllers.some(i=>s.nodes[i].on)||!n.storage.length)continue
   const auto=s.nodes[n.controllers[0]]
   const charge=n.storage.reduce((a,i)=>a+s.nodes[i].charge,0)/n.storage.length
-  if(charge>.95*(200+150*(s.levels.battery||0)))auto.idle=true
-  if(charge<.4*(200+150*(s.levels.battery||0)))auto.idle=false
+  if(charge>.95*(storage(s)))auto.idle=true
+  if(charge<.4*(storage(s)))auto.idle=false
   if(auto.idle)for(const i of n.sources)result.add(i)
  }
  return result
@@ -53,7 +54,7 @@ export function distribute(s,graph,networks,idle,dt){
   for(const i of net.ids){nodes[i].watts=0;nodes[i].idleDynamo=idle.has(i)}
   const supply=net.sources.map(i=>{
    const n=nodes[i]
-   n.watts=idle.has(i)||!n.on?0:Math.min(30,.4*(1+.08*(s.levels.dynamo||0))*Math.abs(n.rpm))
+   n.watts=idle.has(i)||!n.on?0:Math.min(30,.4*(1+.08*(s.levels.dynamo||0)+(s.city?.[2]?.06:0))*Math.abs(n.rpm))
    r.generated+=n.watts
    return {id:i,left:n.watts}
   })
@@ -90,7 +91,7 @@ export function distribute(s,graph,networks,idle,dt){
    draw([...supply,...batteries],id,need)
   }
   for(const id of net.storage){
-   const b=nodes[id],gain=Math.min(18,(200+150*(s.levels.battery||0)-b.charge)/dt,available(supply))
+   const b=nodes[id],gain=Math.min(18,(storage(s)-b.charge)/dt,available(supply))
    draw(supply,id,gain);b.charge+=gain*dt;b.watts+=gain;r.stored+=b.charge
   }
   r.waste+=available(supply)

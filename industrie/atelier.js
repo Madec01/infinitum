@@ -1,3 +1,4 @@
+import {track,restore} from './districts.js'
 import {control,programmable} from './control.js'
 import {initialEconomy,acquire,produce,samples,improve,pay} from './economy.js'
 import {stamp} from './plans.js'
@@ -52,6 +53,7 @@ export function edit(s,cmd){
  else if(kind==='toggle')n.on=!n.on
  else if(kind==='priority')n.priority=!n.priority
  else if(kind==='valve')n.speed=cmd.speed
+ else if(kind==='restore')restore(v,id)
  else if(kind==='upgrade')improve(v,type)
  else if(kind==='reserve')v.reserve[id]=cmd.qty
  else if(kind==='rule'&&programmable(v)){
@@ -75,6 +77,10 @@ export function deliver(s,k){
  if(s.earned[k]||s.goods[k]+1e-6<target)return false
  if(k===0){if(s.bins[2]<target)return false;pay(s,2,target);s.stock=s.bins[2]}
  if(k===2&&!s.done[2])s.owned.engine=(s.owned.engine||0)+1
+ if(s.tier>0){
+  const gift=[['furnace','pump','battery'],['gearbox','governor','assembly']][s.tier-1][k]
+  s.owned[gift]=(s.owned[gift]||0)+1
+ }
  s.goods[k]-=target;s.earned[k]=true;s.done[k]=true
  const size=Object.keys(s.nodes).length
  const powered=Object.values(s.nodes).filter(n=>parts[n.type].source&&n.on).length
@@ -96,7 +102,12 @@ export function tick(s,graph,dt){
  if(pumping&&!s.earned[1])s.peakMotors=Math.max(s.peakMotors||0,graph.trees.filter(tree=>s.nodes[tree[0].id].on).length)
  const water=pumping?pumps.reduce((a,i)=>a+Math.min(72,Math.abs(s.nodes[i].rpm))/30,0):0
  const watts=s.tier===0?e.used:hoist&&(s.tier===1||light&&e.generated<.001)?14*e.winches:0
+ const start=s.gross[3]
  produce(s,graph,dt);samples(s,dt)
+ track(s,dt,{lamps:e.lamps,deficit:graph.ids.some(i=>parts[s.nodes[i].type].watts&&s.nodes[i].fault),
+  automatic:(s.rules?.length&&!s.manual||e.auto)?s.gross[3]-start:0,
+  lifting:hoist&&pumps.some(i=>Math.abs(s.nodes[i].rpm)>=47.95),peakCharge:e.stored,
+  output:graph.ids.reduce((a,i)=>a+(s.nodes[i].type==='assembly'?s.nodes[i].rate:0),0)})
  s.goods[0]=s.bins[2]
  s.goods[1]+=water*dt;s.goods[2]+=watts*dt
  s.water+=water*dt;s.seconds+=dt
