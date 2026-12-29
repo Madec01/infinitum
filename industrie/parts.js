@@ -44,8 +44,7 @@ export const orders=[
  [['Fonderie',10,'pièces','Livrer les attaches des hauts fourneaux.','Cheminée et fonderie'],['Écluses',32,'m³','Pomper avec lampe et treuil en service.','Écluses et pompe'],['Quais',300,'J','Lever les charges au treuil.','Dirigeable et batterie']],
  [['Viaduc',12,'pièces','Consolider les arches du viaduc.','Pont et boîte de vitesses'],['Drainage',40,'m³','Pomper sous éclairage avec une presse entraînée.','Vannes et régulateur mécanique'],['Gare',400,'J','Maintenir treuil et éclairage pendant les coupures de production électrique. Seuls les joules du treuil sur réserve comptent.','Gare et assemblage']]
 ]
-export const capacity=(s,n)=>(parts[n.type].source||0)+(n.type==='engine'?(s.upgrade||0)*12+(s.city?.[7]?18:0):n.type==='turbine'&&s.city?.[4]?14:0)
-export const upgradeCost=s=>4*(1+(s.upgrade||0))
+export const capacity=(s,n)=>(parts[n.type].source||0)+(n.type==='engine'?(s.upgrade||0)*12+(s.city?.[7]?18:0):n.type==='turbine'?(s.city?.[4]?14:0)+((s.km?.[1]||0)>=5?12:0):0)
 export const challenges=['Utiliser six pièces au maximum.','Maintenir un seul moteur en marche.','Dissiper au maximum 10 % de la production électrique.']
 
 export function teethAt(n,level){

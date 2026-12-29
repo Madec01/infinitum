@@ -1,9 +1,10 @@
+import {available,ship} from './routes.js'
 import {local,normalize,visit,expand,sites} from './areas.js'
 import {track,restore} from './districts.js'
 import {control,programmable} from './control.js'
 import {initialEconomy,acquire,produce,samples,improve,pay} from './economy.js'
 import {stamp} from './plans.js'
-import {parts,node,orders,upgradeCost} from './parts.js'
+import {parts,node,orders} from './parts.js'
 import {topology,drive} from './mechanical.js'
 import {buses,regulate,distribute} from './electric.js'
 
@@ -67,9 +68,12 @@ export function edit(s,cmd){
  else if(kind==='toggle')n.on=!n.on
  else if(kind==='priority')n.priority=!n.priority
  else if(kind==='valve')n.speed=cmd.speed
+ else if(kind==='route'&&available(v)&&[-1,0,1,2].includes(id)){
+  v.km??=[0,0,0];v.track??=[0,0,0];v.route=id;v.stop=''
+ }
  else if(kind==='restore')restore(v,id)
  else if(kind==='upgrade')improve(v,type)
- else if(kind==='reserve')v.reserve[id]=cmd.qty
+ else if(kind==='reserve')v.reserve[id]=Math.max(0,Math.floor(cmd.qty)||0)
  else if(kind==='rule'&&programmable(v)){
   v.rules??=[]
   if(v.rules.length>=32)throw Error('32 règles par établi')
@@ -116,6 +120,7 @@ export function tick(s,graph,dt){
   if(site===s)out.local={...m,...e}
   for(const key of ['power','capacity','wanted'])out[key]+=m[key]
   for(const key of ['generated','used','waste','stored','lamps','winches'])out[key]+=e[key]
+  out.fault??=m.fault
   out.overload||=m.overload;out.auto||=e.auto
   out.peakCharge=Math.max(out.peakCharge,e.stored)
   const before=s.gross[3]
@@ -143,7 +148,7 @@ export function tick(s,graph,dt){
  if(out.pumping&&!s.earned[1])s.peakMotors=Math.max(s.peakMotors||0,motors)
  out.water=out.pumping?flow:0
  out.watts=s.tier===0?out.used:hoist&&(s.tier===1||light&&out.generated<.001)?14*out.winches:0
- samples(s,dt);track(s,dt,out)
+ ship(s,out,dt);samples(s,dt);track(s,dt,out)
  s.stock=s.goods[0]=s.bins[2]
  s.goods[1]+=out.water*dt;s.goods[2]+=out.watts*dt
  s.water+=out.water*dt;s.seconds+=dt

@@ -63,11 +63,11 @@ export function paint(c,s,g,ui,project,t,u){
    text=(n.priority?'★':'')+(n.type==='battery'?Math.floor(n.charge)+'J':n.type==='relay'||n.type==='auto'?(n.on?'ON':'OFF'):(n.type==='dynamo'?'+':'−')+Math.round(n.watts)+'W')
    color='#8eeaff';warn=!!n.fault
   }else if(layer===3&&recipe[n.type]){
-   text=n.fault?(n.fault.includes('plein')?'Plein':n.fault.includes('Manque')?'Vide':n.fault.includes('Seuil')?'Seuil':'Arrêt'):Math.round(n.rate)+'/m'
+   text=n.fault?(n.fault.includes('plein')?'Plein':n.fault.includes('Manque')?'Vide':n.fault.includes('Seuil')?'Seuil':'Arrêt'):Math.round(n.rate)+(u<.82?'':'/m')
    color='#93ffbf';warn=!!n.fault
   }
   if(!text)continue
-  c.textAlign='center';c.font='bold 11px system-ui'
+  c.textAlign='center';c.font=u<.6?'bold 10px system-ui':'bold 11px system-ui'
   const w=c.measureText(text).width+6
   c.fillStyle='#061116ed';c.fillRect(x-w/2,y+4,w,16)
   c.fillStyle=warn?'#ff9271':color;c.fillText(text,x,y+16)

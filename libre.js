@@ -321,7 +321,7 @@ function panel(which){
   body='<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
    [1,2,3].map(i=>'<div class="actions">'+btn('save:'+i,'Archiver '+i)+btn('load:'+i,'Reprendre '+i,'',!localStorage.getItem('infinitum-libre-v3'+i))+'</div>').join('')+
    btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')+
-   '<a href="index.html">Campagne V2.2 →</a><a href="forge.html">La Grande Forge →</a><a href="classique.html">Version classique →</a>'
+   '<a href="industrie.html">Industrie · V3.3 →</a><a href="index.html">Campagne V2.2 →</a><a href="forge.html">La Grande Forge →</a><a href="classique.html">Version classique →</a>'
  }else if(k==='help'){
   title='Les clés de l’atelier'
   body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+

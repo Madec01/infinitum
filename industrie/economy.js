@@ -64,7 +64,7 @@ export function batch(s,t){
 export function produce(s,g,dt,book,pending){
  const levels=s.levels,conveyor=1+(levels.belt||0)*.5
  for(const p of s.parcels){
-  p.progress+=dt*conveyor/(1.2+Math.min(s.site||0,5)*.24)
+  p.progress+=dt*conveyor*((s.km?.[0]||0)>=5?4/3:1)/(1.2+Math.min(s.site||0,5)*.24)
   if(p.progress>=1){
    pending[p.out]-=p.qty;s.freight=(s.freight||0)+1
    s.gross[p.out]+=p.qty;s.bins[p.out]+=p.qty

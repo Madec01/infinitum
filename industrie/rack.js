@@ -26,7 +26,7 @@ export function rackControl(camera,choose,hover,drop){
  r.onpointermove=e=>{
   if(e.pointerId!==touch?.id)return
   if(!touch.drag&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>6){
-   choose(touch.type);touch.drag=true
+   choose(touch.type,false);touch.drag=true
   }
   if(touch.drag)hover(camera.pick({x:e.clientX,y:e.clientY}))
  }

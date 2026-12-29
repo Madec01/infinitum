@@ -182,3 +182,43 @@ test('expansion cloning costs, copied designs and saturated stores',()=>{
  balance(s)
  assert.throws(()=>edit(s,{kind:'expand'}),/quartier/)
 })
+import {quote} from './areas.js'
+test('copy quote equals payment and undo cannot duplicate any material',()=>{
+ let s=line()
+ advance(s,180)
+ const fees=quote(s)
+ const old=structuredClone(s)
+ const v=edit(s,{kind:'expand',copy:true})
+ assert.deepEqual(fees,s.bins.map((q,i)=>q-v.bins[i]))
+ advance(v,30)
+ balance(v)
+ assert.deepEqual(s,old)
+})
+test('overload diagnosis names the specific motor even with spare global capacity',()=>{
+ let s=line()
+ s.nodes[15].speed=60
+ s.nodes[30]=node('turbine')
+ s.done[0]=true;s.nodes[30].on=true
+ const r=tick(s,compile(s),.1)
+ assert.equal(r.fault.id,15)
+ assert(r.fault.wanted>r.fault.cap)
+ assert(r.wanted<r.capacity)
+})
+test('regional shipments respect reserves and need a live treuil',()=>{
+ let s=line()
+ advance(s,200)
+ s.city=[true,true,true,true,true,false,false,false]
+ s=edit(s,{kind:'route',id:0})
+ advance(s,12);assert.equal(s.km[0],0)
+ s=edit(s,{kind:'place',id:0,type:'engine'})
+ s=edit(s,{kind:'place',id:1,type:'dynamo'})
+ s=edit(s,{kind:'place',id:2,type:'winch'})
+ s=edit(s,{kind:'link',id:0,to:1,type:'shaft'})
+ s=edit(s,{kind:'link',id:1,to:2,type:'wire'})
+ s=edit(s,{kind:'valve',id:0,speed:45})
+ s=edit(s,{kind:'toggle',id:0})
+ s.reserve[3]=90
+ advance(s,80);assert.equal(s.km[0],0)
+ s.reserve=[0,0,0,0]
+ advance(s,60);assert(s.km[0]>0);balance(s)
+})

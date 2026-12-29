@@ -1,3 +1,24 @@
+# INFINITUM · Industrie V3.3
+
+**[Ouvrir Industrie](https://madec01.github.io/infinitum/industrie.html)** · [Atelier libre V3](https://madec01.github.io/infinitum/libre.html) · [Campagne V2.2](https://madec01.github.io/infinitum/)
+
+Après 147 ans de silence, ta première foreuse fait vibrer l’établi. L’enjeu est de transformer le minerai en machines et de choisir les quartiers à faire revivre.
+
+- **Construire.** Glisse une miniature sur le plateau puis tire une liaison d’un moyeu à l’autre. Une pression sur la miniature permet la pose en série. Les étoiles de l’inventaire personnalisent la barre. Le moteur, les engrenages et les sorties se commandent directement. Le cadrage reste manuel.
+- **Produire.** Les convoyeurs alimentent la réserve commune à l’arrivée des colis. Touche les stocks pour connaître les recettes, les débits nets et les seuils protégés. La flèche ouvre les investissements. Un démontage rend l’équipement disponible. Le kit initial peut toujours être réutilisé.
+- **Comprendre.** Le bouton Calques passe des arbres au courant puis aux flux de matières. Une roue double associe deux étages sur le même axe. Les engrenages d’un même étage totalisant 60 dents s’entraînent automatiquement. Les projections simulent trois secondes sur une copie.
+- **Automatiser.** Dans Bilan, les automates se débloquent avec le pont ou le premier module. Chaque site peut utiliser 32 règles, deux conditions par règle, un délai et quatre étapes de séquence. Cinq plans conservent les montages et les règles locales qui ciblent une pièce. La copie consomme du matériel et part sans charge électrique.
+- **Agrandir.** Touche INFINITUM pour ouvrir une annexe ou dupliquer un site. Chaque extension ajoute 42 socles. Les ateliers continuent à produire en parallèle, chacun avec ses moteurs et son réseau électrique. Les convoyeurs vers la réserve commune ont un temps de trajet qui dépend du site. La carte défilante de la cité comporte huit quartiers en plus des neuf chantiers. Cinq quartiers restaurés donnent accès aux lignes régionales.
+- **Installer.** Ouvre le lien direct dans Chrome sur Android, attends le premier chargement, puis choisis Installer l’application dans le menu. Le mode Économie se trouve dans les réglages. Les données restent sur ce navigateur. Les trois variantes Industrie sont séparées des anciennes parties. La reprise de la partie principale simule au maximum 30 minutes d’absence si des règles sont en service. Les variantes restent des instantanés.
+
+## Développement
+
+`npm test` lance les tests de toutes les versions. `node scripts/endurance.js` joue trois architectures pendant trois heures simulées chacune, avec sauvegarde et reprise toutes les dix minutes. Le script contrôle le bilan de matières et d’électricité. `npm run build` assemble le site dans `dist`. Pour un essai local, exécuter `python3 -m http.server 8000 --directory dist` et ouvrir `http://localhost:8000/industrie.html`.
+
+Le code Industrie est isolé dans `industrie/`. Les modèles animés de production et le niveau de détail économique se régénèrent avec Blender via `models/industrie.py` puis `models/economy.py`. Le catalogue est rendu à partir des modèles chargés.
+
+---
+
 # INFINITUM · Atelier libre V3
 
 [Jouer à l’atelier libre](https://madec01.github.io/infinitum/libre.html) · [Campagne V2.2](https://madec01.github.io/infinitum/) · [Grande Forge V1.2](https://madec01.github.io/infinitum/forge.html) · [Classique](https://madec01.github.io/infinitum/classique.html)

@@ -37,13 +37,19 @@ const shade=new T.MeshBasicMaterial({map,color:0x000000,transparent:true,opacity
 const plane=new T.PlaneGeometry()
 const heights={engine:49,turbine:40,press:45,pump:29,dynamo:38,lamp:43,battery:32,winch:30}
 export async function makeScene(canvas,overlay,thumbnails){
- const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
- const ctx=gl.getContext(),ext=ctx.getExtension('WEBGL_debug_renderer_info')
- const cpu=ext&&/SwiftShader|llvmpipe/.test(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+ const test=document.createElement('canvas').getContext('webgl2')
+ const driver=test?.getExtension('WEBGL_debug_renderer_info')
+ const cpu=driver&&/SwiftShader|llvmpipe/.test(test.getParameter(driver.UNMASKED_RENDERER_WEBGL))
+ test?.getExtension('WEBGL_lose_context')?.loseContext()
+ const setting=localStorage.getItem('industrie-render')
+ const eco=setting==='eco'||setting!=='detail'&&(cpu||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4)
+ if(eco)canvas.style.filter='none'
+ const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:!eco,powerPreference:'high-performance'})
+ const ctx=gl.getContext()
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,5000)
  const assets={},loader=new T.GLTFLoader()
  await Promise.all(['industrie','table','engine','reveil','shops','modules','pinions','airship'].map(async name=>{
-  assets[name]=await loader.loadAsync('./models/'+name+(name==='pinions'?'':name==='airship'?'-low':'-mobile')+'.glb')
+  assets[name]=await loader.loadAsync('./models/'+name+(name==='airship'?'-low':eco?'-economy':name==='pinions'?'':'-mobile')+'.glb')
  }))
  finish(assets)
  scene.add(assets.table.scene)
@@ -196,7 +202,7 @@ export async function makeScene(canvas,overlay,thumbnails){
   if(size!==w+'-'+h){
    size=w+'-'+h;dpr=Math.min(devicePixelRatio,2,1800/Math.max(w,h))
    overlay.width=w*dpr;overlay.height=h*dpr
-   gl.setPixelRatio(cpu?Math.min(1,dpr):Math.min(1.65,dpr))
+   gl.setPixelRatio(eco?Math.min(1,dpr):Math.min(1.65,dpr))
    gl.setSize(w,h,false)
   }
   camera.left=-cx/u;camera.right=(w-cx)/u;camera.top=cy/u;camera.bottom=-(h-cy)/u

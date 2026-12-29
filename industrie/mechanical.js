@@ -125,6 +125,7 @@ export function drive(s,graph,regulated,dt){
   if(root.on){
    output.capacity+=cap;output.wanted+=wanted
    output.power+=Math.max(0,power)
+   if(factor<1&&!output.fault)output.fault={id:tree[0].id,wanted,cap,site:s.site||0}
    output.overload||=factor<1
   }
   for(const v of tree){

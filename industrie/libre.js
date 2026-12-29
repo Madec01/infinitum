@@ -1,13 +1,15 @@
+import {lines,lineStatus} from './routes.js'
 import {name,panelAreas} from './areas.js'
 import {city,district,readyDistrict,progress} from './city.js'
 import {districts} from './districts.js'
 import {storage} from './districts.js'
 import {controlsPanel,readRule} from './control.js'
+import {topology} from './mechanical.js'
 import {forecast,delta,layers} from './diagnostic.js'
 import {materials,recipe,tech,limit,net,cost,price,batch} from './economy.js'
 import {plan,archivePlan,fetchPlan} from './plans.js'
 import {star,favorite,picture,images,rackControl,drawRack} from './rack.js'
-import {parts,links,node,remaining,label,orders,capacity,upgradeCost,challenges} from './parts.js'
+import {parts,links,node,remaining,label,orders,capacity,challenges} from './parts.js'
 import {empty,starter,compile,tick,edit,deliver} from './atelier.js'
 import {save,load,resume} from './atelier-save.js'
 import {makeScene} from './atelier-scene.js'
@@ -110,6 +112,8 @@ function preview(id){
   }
   if(mode==='place'&&parts[type].teeth||mode==='link'&&type!=='wire')
    p.message=(p.mates?.length?p.mates.length+' contact · ':'')+delta(forecast(state),forecast(result),id)
+  const fees=result.spent.map((q,i)=>q>state.spent[i]?(q-state.spent[i])+' '+materials[i].toLowerCase():'').filter(Boolean)
+  if(fees.length)p.message=fees.join(' · ')+(p.message?' · '+p.message:'')
  }catch(e){p.error=e.message}
  ui.preview=p;dirty=true
 }
@@ -117,7 +121,7 @@ function confirm(){
  const p=ui.preview
  if(!p||p.error)return
  const {repeat,type,dir,plane}=ui
- if(run(p.command,p.id)&&repeat&&remaining(state,type)>0){choose(type);ui.dir=dir;ui.plane=plane}
+ if(run(p.command,p.id)&&repeat&&(remaining(state,type)>0||state.bins[cost(type)[0]]>=cost(type)[1])){choose(type);ui.dir=dir;ui.plane=plane}
 }
 // A horizontal drag over the red handwheel previews a valve setting.
 let adjusting=null
@@ -185,11 +189,12 @@ function describe(n){
  const issue=t=>'<span class="bad">'+t+'</span>'
  if(d.source&&!n.on)return 'Vanne fermée · '+capacity(state,n)+' W disponibles'
  if(n.type==='wheel')return num(n.rpm)+' tr/min · '+num(n.inertia)+' / 48 J en rotation'
- if(recipe[n.type])return (n.fault?issue(n.fault):num(n.rate)+' /min')+' · '+num(rate)+' tr/min · '+num(n.torque)+' N·m'
+ if(recipe[n.type])return (n.fault?issue(n.fault+(n.fault.includes('Seuil')?' · voir Stocks':'')):num(n.rate)+' /min')+' · '+num(rate)+' tr/min · '+num(n.torque)+' N·m'
  if(n.type==='battery')return Math.floor(n.charge)+' / '+(storage(state))+' J · '+(n.watts<0?'sortie ':'entrée ')+num(Math.abs(n.watts))+' W'
  if(['relay','clutch'].includes(n.type))return (n.on?'En prise':'Coupé')+(n.type==='clutch'?' · ports '+(n.dir%2?'verticaux':'horizontaux'):'')
  if(n.type==='auto')return n.powered?'Livraison automatique · régulation active':'Relie le régulateur au courant.'
  if(d.watts)return !n.on?'Éteint':n.watts?num(n.watts)+' W · en service':issue(n.fault||'Hors tension')
+ if(parts[n.type].load&&!n.on)return 'En pause'
  if(!n.driven)return issue('Aucun arbre moteur connecté')
  if(n.blocked)return issue('Piston bloqué · '+num(n.torque)+' / 5 N·m')
  let info=(n.rpm<0?'↶ ':'↷ ')+num(rate)+' tr/min · '+num(n.torque)+' N·m'
@@ -201,10 +206,15 @@ function describe(n){
 function inspect(){
  const {selected:id,mode,preview:p,type}=ui,n=state.nodes[id]
  if(mode==='place'&&!ui.fits){
+  const [material,price]=cost(type)
+  const canBuild=remaining(state,type)>0||state.bins[material]>=price
+  const owned={...state.owned,[type]:(state.owned[type]||0)+1}
   ui.fits=Array.from({length:42},(_,id)=>{
    try{
-    const v=edit(state,{kind:'place',id,type,dir:ui.dir,plane:ui.plane})
-    return compile(v).edges.some(e=>e.type==='mesh'&&(e.a===id||e.b===id))?2:1
+    if(!canBuild||state.nodes[id])return 0
+    const n={...node(type),dir:ui.dir,plane:ui.plane}
+    const v={...state,owned,nodes:{...state.nodes,[id]:n}}
+    return topology(v).edges.some(e=>e.type==='mesh'&&(e.a===id||e.b===id))?2:1
    }catch{return 0}
   })
  }
@@ -262,7 +272,7 @@ function hud(){
  const intro=first&&s.site===0?'Démarre la foreuse. Glisse une machine sur un trou, puis relie ses axes du doigt.':''
  const built=t=>Object.values(s.nodes).some(n=>n.type===t)
  const guide=!built('furnace')?'Une fonderie transforme le minerai en lingots.':!built('press')?'La presse transforme les lingots en pièces.':!built('assembly')?'L’assemblage ouvre la fabrication de machines.':''
- const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.local.capacity?(s.others.length?'':guide)||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
+ const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+name(r.fault.site)+' '+label(r.fault.id)+' · '+num(r.fault.wanted)+' / '+r.fault.cap+' W':r.auto?'Régulateur en service · livraisons automatiques':r.local.capacity?(s.others.length?'':guide)||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
  set('#hint',ui.mode||ui.selected!==null?'':intro||tip)
  const all=s.earned.every(Boolean)
  const key=s.tier+':'+s.history.length+':'+s.city?.join()
@@ -273,16 +283,27 @@ function hud(){
    (s.done[0]?[0,1,2].map(j=>'<div class="smoke" style="animation-delay:-'+j*1.6+'s"></div>').join(''):'')
  }
  const jobs=orders[s.tier]
- if($('#jobs').dataset.tier!==String(s.tier)){
-  $('#jobs').dataset.tier=s.tier
+ const finished=all&&s.tier===2
+ const tier=finished?'city':String(s.tier)
+ if($('#jobs').dataset.tier!==tier){
+  $('#jobs').dataset.tier=tier
   $('#jobs').innerHTML=jobs.map(([name],i)=>btn('job:'+i,icon(['press','pump','wire'][i])+'<strong>'+name+'</strong><em></em><span class="bar"><i></i></span>','job')).join('')
  }
- jobs.forEach(([name,target,unit],k)=>{
+ if(finished){
+  const summary=[['areas','Ateliers',s.others.length+1+' sites'],['city','Quartiers',(s.city||[]).filter(Boolean).length+' / 8'],['lines','Lignes',(s.km||[]).reduce((a,b)=>a+b,0)+' km']]
+  summary.forEach(([action,title,value],i)=>{
+   const el=$('#jobs').children[i]
+   el.dataset.act=action;el.querySelector('strong').textContent=title
+   el.querySelector('em').textContent=value;el.querySelector('i').style.width='100%'
+   el.classList.add('ready')
+  })
+ }else jobs.forEach(([name,target,unit],k)=>{
   const el=$('#jobs').children[k],done=s.earned[k],enough=s.goods[k]+1e-6>=target
   el.classList.toggle('ready',!done&&enough||all)
   el.querySelector('em').innerHTML=all?(s.tier===2?'Cité →':'Suite →'):done?'✓ Restauré':enough?'Livrer →':Math.floor(s.goods[k])+' / '+target+' '+(k===0?'pcs':unit)
   el.querySelector('i').style.width=(done?100:Math.min(100,s.goods[k]*100/target))+'%'
  })
+ if(dialog.open&&page==='lines'&&$('#distance'))set('#distance',lineStatus(s))
  if(dialog.open&&page.startsWith('district:')&&$('#target')){
   const i=+page.split(':')[1]
   set('#target',progress(s,i,row));$('[data-act="restore:'+i+'"]').disabled=!readyDistrict(s,i)
@@ -299,7 +320,7 @@ function tiles(data,act,filter=()=>true){
 function refreshPanel(){
  const s=state,r=report
  if(page==='report'){
-  const power=row(name(s.site)+' · moteurs',num(r.local.power)+' / '+r.local.capacity+' W')+row('Tous les ateliers · puissance utilisée',num(r.power)+' / '+r.capacity+' W')+row('Dynamo · production',num(r.generated)+' W')+
+  const power=(r.fault?row('Surcharge · '+name(r.fault.site)+' '+label(r.fault.id),num(r.fault.wanted)+' / '+r.fault.cap+' W'):'')+row(name(s.site)+' · moteurs',num(r.local.power)+' / '+r.local.capacity+' W')+row('Tous les ateliers · puissance utilisée',num(r.power)+' / '+r.capacity+' W')+row('Dynamo · production',num(r.generated)+' W')+
    row('Récepteurs · consommation',num(r.used)+' W')+row('Batteries · réserve',num(r.stored)+' J')+row('Excédent dissipé',num(r.waste)+' W')
   const totals=row('Travail mécanique',Math.round(s.energy)+' J')+row('Électricité produite',Math.round(s.generated)+' J')+row('Utilisée / perdue',Math.round(s.consumed)+' / '+Math.round(s.wasted)+' J')+
    row('Pièces · stock / total',s.stock+' / '+s.made)+row('Eau évacuée',num(s.water)+' m³')
@@ -321,12 +342,15 @@ function panel(which){
  page=which
  const [k,v]=which.split(':'),s=state,id=ui.selected,n=s.nodes[id]
  let title,body
- if(k==='areas'){
+ if(k==='lines'){
+  title='Lignes régionales'
+  body=lines(s,btn)
+ }else if(k==='areas'){
   title='Mes ateliers'
   body=panelAreas(s,btn)
  }else if(k==='city'){
   title='La cité des brumes'
-  body=city(s,btn)
+  body=btn('lines','Lignes régionales')+city(s,btn)
  }else if(k==='district'){
   title=districts[v][0]
   body=district(s,+v,btn,row)
@@ -344,8 +368,8 @@ function panel(which){
   body=btn('plans','Annuler')+btn('overwritePlan:'+v,'Remplacer','bad')
  }else if(k==='bins'){
   title='Stocks et fabrication'
-  body='<p>Le débit net est mesuré sur la dernière minute, achats et livraisons compris. Touche un seuil pour garder une réserve.</p>'+
-   materials.map((m,i)=>row(m,s.bins[i]+' / '+limit(s,i)+' · '+net(s,i)+'/min')+(i<3?btn('reserve:'+i,'Réserve protégée · '+s.reserve[i]):'')).join('')+
+  body='<p>Le débit net est mesuré sur la dernière minute, achats et livraisons compris. Le seuil protège ton stock de la transformation et des expéditions automatiques. Valide chaque seuil avec ✓.</p>'+
+   materials.map((m,i)=>row(m,s.bins[i]+' / '+limit(s,i)+' · '+net(s,i)+'/min')+'<div class="row">Seuil<input type="number" id="target'+i+'" aria-label="Seuil '+m+'" value="'+s.reserve[i]+'" min="0" max="'+limit(s,i)+'"><button style="width:44px" data-act="reserve:'+i+'" aria-label="Appliquer le seuil '+m+'">✓</button></div>').join('')+
    '<h3>Par cycle</h3>'+Object.keys(recipe).map(t=>{const [i,a,b]=batch(s,t);return row(parts[t].name,(i?a+' '+materials[i-1]:'Roche')+' → '+b+' '+materials[i])}).join('')+boost(s)
  }else if(k==='estimate'){
   title=tech[v][0]
@@ -401,15 +425,19 @@ function panel(which){
   title='Bilan de l’atelier'
   body=(s.earned.every(Boolean)?'<h3>'+['Les trois quartiers reprennent vie','Les quais sont ouverts','La cité est en marche'][s.tier]+'</h3>'+
    (s.tier<2?btn('next','Ouvrir trois nouveaux chantiers','brass')+'<p>Tu conserves le montage et les technologies. Les réserves de chantier repartent à zéro.</p>':''):'')+
-   btn('areas','Agrandir et changer d’atelier')+btn('city','Explorer la cité')+btn('automation','Automates')+btn('plans','Mes plans')+'<div id="instant"></div><div id="rates"></div>'+boost(s)+'<h3>Depuis la première mise en route</h3><div id="totals"></div>'+
+   btn('areas','Agrandir et changer d’atelier')+btn('lines','Lignes régionales')+btn('city','Explorer la cité')+btn('automation','Automates')+btn('plans','Mes plans')+'<div id="instant"></div><div id="rates"></div>'+boost(s)+'<h3>Depuis la première mise en route</h3><div id="totals"></div>'+
    (s.history.length?'<h3>Livraisons</h3>'+s.history.map(h=>row((h.medal?'★ ':'')+h.name,h.size+' pièces · '+Math.round(h.energy)+' J')).join(''):'')
  }else if(k==='overwrite'){
   title='Remplacer la variante '+v+' ?'
   body='<p>Le montage archivé à cet emplacement sera effacé.</p>'+btn('settings','Annuler')+btn('overwrite:'+v,'Remplacer la variante','bad')
+ }else if(k==='graphics'){
+  title='Graphismes'
+  body='<p>Le mode économie allège les modèles et les contours. Choisir un mode sauvegarde puis recharge l’atelier.</p>'+btn('gpu:auto','Automatique')+btn('gpu:eco','Économie')+btn('gpu:detail','Détaillés')
  }else if(k==='settings'){
   title='Mes ateliers'
   body=btn('automation','Automates')+btn('plans','Mes plans')+btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
    [1,2,3].map(i=>'<div class="actions">'+btn('save:'+i,'Archiver '+i)+btn('load:'+i,'Reprendre '+i,'',!localStorage.getItem('infinitum-industrie-31'+i))+'</div>').join('')+
+   btn('graphics','Graphismes · '+({eco:'Économie',detail:'Détaillés'}[localStorage.getItem('industrie-render')]||'Automatique'))+
    btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')+
    '<a href="libre.html">Atelier libre V3 →</a><a href="index.html">Campagne V2.2 →</a><a href="forge.html">La Grande Forge →</a><a href="classique.html">Version classique →</a>'
  }else if(k==='help'){
@@ -431,7 +459,9 @@ function panel(which){
 }
 function act(a){
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
- if(k==='areas')return panel(k)
+ if(k==='gpu'){persist();localStorage.setItem('industrie-render',v);location.reload();return}
+ if(k==='route'){run({kind:'route',id:+v});return panel('lines')}
+ if(k==='lines'||k==='graphics'||k==='areas')return panel(k)
  if(k==='visit'||k==='expand'||k==='cloneArea'){
   const cmd=k==='visit'?{kind:k,id:+v}:{kind:'expand',copy:k==='cloneArea'}
   if(run(cmd)){
@@ -469,8 +499,8 @@ function act(a){
  if(k==='star'){star(v);drawRack(state);bumpStar(v);return}
  if(k==='bins'||k==='improve')return panel(k)
  if(k==='reserve'){
-  const steps=[0,3,6,12,24,48,96,192,384].filter(q=>q<limit(state,+v))
-  run({kind:'reserve',id:+v,qty:steps[(steps.indexOf(state.reserve[v])+1)%steps.length]})
+  const qty=Math.min(limit(state,+v),Number($('#target'+v).value))
+  run({kind:'reserve',id:+v,qty})
   return panel('bins')
  }
  if(k==='buy'){
@@ -498,7 +528,7 @@ function act(a){
    if(socket!=null)preview(socket)
   }else{ui.mode='link';ui.selected=id}
  }else if(k==='confirm')confirm()
- else if(k==='orient'){ui.dir=(ui.dir+1)%4;if(ui.preview)preview(ui.preview.id)}
+ else if(k==='orient'){ui.dir=(ui.dir+1)%4;ui.fits=null;if(ui.preview)preview(ui.preview.id)}
  else if(k==='zoom')camera.focus(id)
  else if(k==='repeat'){ui.repeat=!ui.repeat}
  else if(k==='copy'||k==='group'){
@@ -524,10 +554,6 @@ function act(a){
   if(s.rules?.length){s.manual=!on;if(!on)notice('Règles suspendues · Démarrer pour reprendre')}
   commit(s);hiss()
  }else if(k==='undo'&&undo.length){state=undo.pop();reset();ready();persist();camera.home()}
- else if(k==='boost'){
-  if(state.stock<upgradeCost(state))notice('Il manque '+(upgradeCost(state)-state.stock)+' pièces en stock.')
-  else if(run({kind:'boost'},id)){sound('buy');notice('Moteurs renforcés · +12 W')}
- }
  else if(k==='clear')run({kind:'clear'})
  else if(k==='starter'||k==='blank'||k==='load'){
   try{commit(k==='starter'?starter():k==='blank'?empty():load(v));camera.home()}catch{notice('Impossible de reprendre cette variante.')}
@@ -547,9 +573,9 @@ function act(a){
 function bumpStar(t){
  document.querySelectorAll('.tile button[data-act^="star:"]').forEach(b=>b.textContent=favorite(b.dataset.act.split(':')[1])?'★':'☆')
 }
-function choose(type){
+function choose(type,repeat=true){
  reset()
- Object.assign(ui,{mode:'place',type,repeat:true})
+ Object.assign(ui,{mode:'place',type,repeat})
 }
 function port(action,id){
  if(action==='start'){
