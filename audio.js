@@ -1,134 +1,195 @@
-// One audio graph for the whole game, independent of animation and simulation.
-let ctx, fx, score, shade, air, voices = 0, music = .42, effects = .65, scale = 0
-const recent = new Map()
-const clip = x => Math.max(0, Math.min(1, x))
-
-function update() {
-  const t = ctx.currentTime
-  fx.gain.setTargetAtTime(effects, t, .025)
-  score.gain.setTargetAtTime(music, t, .08)
-  shade.frequency.setTargetAtTime([3400, 9800, 900][scale], t, .25)
+// Field recordings only. Stream the piano separately to avoid decoding twelve
+// minutes of stereo into phone memory alongside the workshop and 3D assets.
+const records=[
+ ['nuit','Nocturne en si majeur · op. 62 nº 1'],
+ ['brumes','Nocturne en sol majeur · op. 37 nº 2']
+]
+const labels={music:'Piano',room:'Ambiances',machines:'Machines',ui:'Commandes'}
+const levels={music:48,room:46,machines:52,ui:44}
+let index=0,muted=false,ctx,player,master,inCity=false,voices=0
+const buses={},loops=new Map(),assets=new Map(),recent=new Map()
+const key='industrie-audio'
+try{
+ const saved=JSON.parse(localStorage.getItem(key))
+ for(const k in levels)if(saved?.[k]>=0&&saved[k]<=100)levels[k]=Number(saved[k])
+ index=saved?.index===1?1:0
+}catch{}
+function remember(){
+ try{localStorage.setItem(key,JSON.stringify({...levels,index}))}catch{}
 }
-
-export function mix(m, e, level) {
-  m = clip(m)
-  e = clip(e)
-  if (music === m && effects === e && level === scale) return
-  music = m
-  effects = e
-  scale = level
-  if (ctx) update()
+const path=n=>'./sounds/'+n+'.mp3'
+function fade(param,value,time=.07){
+ param.setTargetAtTime(value,ctx.currentTime,time)
 }
-
-export function unlock(track='veille.mp3') {
-  if(typeof track!=='string')track='veille.mp3'
-  const Context = window.AudioContext || window.webkitAudioContext
-  if (!Context || document.hidden) return
-  if (!ctx) {
-    ctx = new Context()
-    const master = ctx.createDynamicsCompressor()
-    master.threshold.value = -9
-    master.knee.value = 6
-    master.ratio.value = 8
-    master.connect(ctx.destination)
-    fx = ctx.createGain()
-    score = ctx.createGain()
-    fx.gain.value = effects
-    score.gain.value = 0
-    shade = ctx.createBiquadFilter()
-    shade.Q.value = .4
-    shade.connect(score)
-    score.connect(master)
-    fx.connect(master)
-    update()
-    air = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
-    const wave = air.getChannelData(0)
-    for (let i = 0; i < wave.length; i++) wave[i] = Math.random() * 2 - 1
-    fetch(new URL(track, import.meta.url))
-      .then(resp => resp.arrayBuffer())
-      .then(bytes => ctx.decodeAudioData(bytes))
-      .then(buffer => {
-        const loop = ctx.createBufferSource()
-        loop.buffer = buffer
-        loop.loop = true
-        loop.connect(shade)
-        loop.start()
-      }).catch(() => console.warn('Musique indisponible'))
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) ctx.suspend().catch(() => {})
-      else ctx.resume().catch(() => {})
-    })
+function playback(){
+ if(!ctx)return
+ fade(master.gain,muted?0:.86,.015)
+ for(const k in levels)fade(buses[k].gain,levels[k]/100,.03)
+ if(muted||!levels.music||document.hidden)player.pause()
+ else if(player.paused)player.play().catch(()=>{})
+}
+export function silence(value){
+ muted=value
+ playback()
+}
+export function nextRecord(){
+ index=(index+1)%records.length
+ remember()
+ if(player){
+  player.src=path(records[index][0])
+  playback()
+ }
+ const title=document.querySelector('#track')
+ if(title)title.textContent=records[index][1]
+}
+export function sliders(){
+ return '<p>Chopin au piano · Olga Gurevich</p><strong id="track">'+records[index][1]+'</strong>'+
+ '<button data-act="nextRecord">Morceau suivant ›</button>'+
+ Object.entries(labels).map(([k,label])=>'<label class="volume">'+label+'<input type="range" min="0" max="100" data-volume="'+k+'" value="'+levels[k]+'"><output>'+levels[k]+' %</output></label>').join('')+
+ '<p>Les deux nocturnes se relaient automatiquement. Mets le piano à zéro pour écouter uniquement les sons de l’atelier.</p>'
+}
+document.addEventListener('input',e=>{
+ const k=e.target.dataset.volume
+ if(!Object.hasOwn(levels,k))return
+ levels[k]=e.target.valueAsNumber
+ e.target.nextElementSibling.textContent=levels[k]+' %'
+ remember();playback()
+})
+export function unlock(){
+ const Context=window.AudioContext||window.webkitAudioContext
+ if(!Context||document.hidden)return
+ if(!ctx){
+  ctx=new Context()
+  master=ctx.createGain()
+  const safety=ctx.createDynamicsCompressor()
+  Object.assign(safety.threshold,{value:-8})
+  safety.ratio.value=8;safety.knee.value=6
+  master.connect(safety).connect(ctx.destination)
+  for(const k in levels){
+   buses[k]=ctx.createGain()
+   buses[k].gain.value=levels[k]/100
+   buses[k].connect(master)
   }
-  if (ctx.state !== 'running') ctx.resume().catch(() => {})
+  player=new Audio(path(records[index][0]))
+  player.preload='none'
+  ctx.createMediaElementSource(player).connect(buses.music)
+  player.addEventListener('ended',nextRecord)
+  playback()
+ }
+ if(ctx.state!=='running')ctx.resume().catch(()=>{})
+ if(player.paused&&!muted&&levels.music)playback()
 }
-
-// A short resonant metal impact or a filtered burst of air.
-function strike(start, end, volume, duration, delay = 0, noise = false) {
-  if (voices >= 14) return
-  const t = ctx.currentTime + delay
-  const gain = ctx.createGain()
-  const src = noise ? ctx.createBufferSource() : ctx.createOscillator()
-  let filter = src
-  if (noise) {
-    src.buffer = air
-    filter = ctx.createBiquadFilter()
-    filter.type = 'bandpass'
-    src.connect(filter)
-  }
-  filter.frequency.setValueAtTime(start, t)
-  filter.frequency.exponentialRampToValueAtTime(end, t + duration * .7)
-  gain.gain.setValueAtTime(0, t)
-  gain.gain.linearRampToValueAtTime(volume, t + duration * .06)
-  gain.gain.exponentialRampToValueAtTime(.00005, t + duration)
-  filter.connect(gain)
-  gain.connect(fx)
-  voices++
-  src.onended = () => {
-    src.disconnect()
-    gain.disconnect()
-    voices--
-  }
-  src.start(t)
-  src.stop(t + duration)
+document.addEventListener('visibilitychange',()=>{
+ if(!ctx)return
+ if(document.hidden){player.pause();ctx.suspend().catch(()=>{})}
+ else{ctx.resume().catch(()=>{});playback()}
+})
+function sample(name){
+ if(!assets.has(name)){
+  const loading=fetch(path(name)).then(r=>{
+   if(!r.ok)throw Error(name)
+   return r.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data)).catch(()=>{
+   assets.delete(name)
+   return null
+  })
+  assets.set(name,loading)
+ }
+ return assets.get(name)
 }
-
-export function sound(name) {
-  if (!ctx || document.hidden || !effects) return
-  const now = ctx.currentTime
-  const elapsed = now - (recent.get(name) ?? -1)
-  if (elapsed < (name === 'step' ? .21 : .072)) return
-  recent.set(name, now)
-  if (name === 'click') {
-    strike(860, 400, .09, .04)
-    strike(3500, 1600, .14, .032, .01, true)
-  } else if (name === 'buy') {
-    strike(784, 784, .115, .45)
-    strike(1175, 1175, .075, .72, .096)
-    strike(2356, 2350, .024, .42, .096)
-  } else if (name === 'zoom') {
-    strike(392, 60, .18, .95)
-    strike(3600, 250, .17, .85, 0, true)
-  } else if (name === 'fail') {
-    strike(220, 118, .14, .21)
-    strike(170, 95, .15, .24, .12)
-  } else if (name === 'step' || name === 'forge') {
-    if (scale === 2) {
-      strike(126, 62, .2, .54)
-      strike(620, 250, .11, .38, 0, true)
-    } else if (elapsed < .28) {
-      strike(830, 480, .12, .48, 0, true)
-    } else if (name === 'step') {
-      strike(610, 190, .074, .1)
-      strike(2800, 1500, .09, .085, .042, true)
-      strike(420, 230, .04, .065, .053)
-    } else {
-      strike(236, 96, .24, .17)
-      strike(1318, 1316, .08, .3)
-      strike(3120, 3100, .031, .21)
-      strike(3300, 740, .21, .53, .028, true)
-    }
-  }
+const effects={
+ click:['ui',.22,.075,'bouton','cran','prise'],
+ place:['ui',.43,.09,'verrou','loquet'],link:['ui',.43,.09,'relais'],
+ remove:['ui',.39,.1,'cliquet'],rotate:['ui',.36,.1,'roue'],
+ fail:['ui',.24,.3,'loquet'],buy:['ui',.26,.9,'cloche'],
+ restored:['room',.23,6,'clocher'],start:['machines',.26,.45,'soupape'],
+ stop:['machines',.22,.4,'pression'],press:['machines',.35,.48,'presse','frappe','marteau'],
+ assembly:['machines',.34,.58,'assemblage','loquet']
 }
-export function hiss(){
- if(ctx&&effects)strike(2400,190,.085,1.3,0,true)
+export async function sound(type){
+ if(!ctx||muted||document.hidden||!effects[type])return
+ const [bus,gain,gap,...names]=effects[type],now=ctx.currentTime
+ const last=recent.get(type)
+ if(!levels[bus]||now-last?.time<gap||voices>=6)return
+ const i=last?(last.i+1)%names.length:0
+ recent.set(type,{time:now,i})
+ const buffer=await sample(names[i])
+ if(!buffer||muted||document.hidden||voices>=6||ctx.currentTime-now>.55)return
+ const source=ctx.createBufferSource(),volume=ctx.createGain()
+ source.buffer=buffer;volume.gain.value=gain
+ source.connect(volume).connect(buses[bus])
+ voices++
+ source.onended=()=>{voices--;volume.disconnect()}
+ source.start()
+}
+function bed(name,bus,level,rate=1){
+ const active=loops.get(name)
+ if(active){
+  if(active.level!==level){
+   active.level=level
+   fade(active.gain.gain,level,.19)
+  }
+  if(active.rate!==rate){
+   active.rate=rate
+   fade(active.source.playbackRate,rate,.24)
+  }
+  if(!level){
+   if(ctx.currentTime-active.last>1.3){
+    active.source.stop();active.gain.disconnect();loops.delete(name)
+   }
+  }else active.last=ctx.currentTime
+  return
+ }
+ if(!level||muted||!levels[bus])return
+ const source=ctx.createBufferSource(),gain=ctx.createGain()
+ const entry={source,gain,level,rate,last:ctx.currentTime}
+ loops.set(name,entry)
+ gain.gain.value=0
+ sample(name).then(buffer=>{
+  if(loops.get(name)!==entry)return
+  if(!buffer){loops.delete(name);return}
+  source.buffer=buffer;source.loop=true
+  source.playbackRate.value=entry.rate
+  source.connect(gain).connect(buses[bus])
+  source.start()
+  fade(gain.gain,entry.level,.44)
+ })
+}
+// One layer per family, even when the player duplicates 40 machines.
+// Local shafts control speed. Only a completed press/assembly cycle makes a hit.
+let next=0
+const strokes=new WeakMap()
+export function ambience(nodes,city,canals){
+ if(!ctx||document.hidden||ctx.currentTime<next)return
+ next=ctx.currentTime+.09
+ if(city&&!inCity)sound('restored')
+ inCity=city
+ const speeds={}
+ for(const n of Object.values(nodes)){
+  if(n.type==='press'||n.type==='assembly'){
+   if(!city&&n.rate&&n.stroke<strokes.get(n))sound(n.type)
+   strokes.set(n,n.stroke)
+  }
+  if(!n.on)continue
+  const rpm=Math.abs(n.rpm)
+  const k=/^g\d+$/.test(n.type)||['compound','reducer','gearbox','reverse','wheel','clutch','governor'].includes(n.type)?'gear':
+   n.type==='turbine'?'engine':n.type
+  const speed=n.type==='winch'?(n.watts?30:0):['drill','furnace'].includes(k)&&!n.rate?0:rpm
+  speeds[k]=Math.max(speeds[k]||0,speed)
+ }
+ bed('atelier','room',city?0:.22)
+ bed('ville','room',city?.36:.07)
+ bed('eau','room',city&&canals?.24:0)
+ const machine=(name,k,volume)=>{
+  const rpm=speeds[k]||0
+  const rate=Math.round(Math.max(.8,Math.min(1.22,.73+rpm*.009))*40)/40
+  bed(name,'machines',!city&&rpm>.5?volume:0,rate)
+ }
+ machine('vapeur','engine',.43)
+ machine('rouages','gear',.25)
+ machine('foreuse','drill',.32)
+ machine('foyer','furnace',.23)
+ machine('pompe','pump',.22)
+ machine('dynamo','dynamo',.13)
+ machine('treuil','winch',.32)
 }

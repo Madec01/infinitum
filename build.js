@@ -2,7 +2,7 @@ import {readdirSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 
 const {version}=JSON.parse(readFileSync('package.json'))
-const files=['index.html','industrie.webmanifest','camera.js','audio.js','finish.js','veille.mp3',
+const files=['index.html','industrie.webmanifest','camera.js','audio.js','finish.js','AUDIO.md',...readdirSync('sounds').filter(f=>f.endsWith('.mp3')).sort().map(f=>'sounds/'+f),
  'icon192.png','icon512.png','maskable.png','vendor/three.js','vendor/THREE-LICENSE.txt',
  'models/cite.png','models/airship-low.glb','models/pinions.glb']
 for(const model of ['engine','industrie','modules','pinions','reveil','shops','table']){
@@ -14,7 +14,7 @@ for(const f of readdirSync('industrie').sort()){
 }
 // Each publication is a complete snapshot, never an overlay on the previous build.
 rmSync('dist',{force:true,recursive:true})
-for(const dir of ['industrie','models','vendor'])mkdirSync('dist/'+dir,{recursive:true})
+for(const dir of ['industrie','models','vendor','sounds'])mkdirSync('dist/'+dir,{recursive:true})
 const hash=createHash('sha256')
 function emit(path,data){
  writeFileSync('dist/'+path,data)

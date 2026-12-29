@@ -1,4 +1,4 @@
-# INFINITUM · Industrie V3.4
+# INFINITUM · Industrie V3.5
 
 **[Ouvrir Industrie](https://madec01.github.io/infinitum/)**
 
@@ -10,6 +10,10 @@ Après 147 ans de silence, ta première foreuse fait vibrer l’établi. L’enj
 - **Automatiser.** Dans Bilan, les automates se débloquent avec le pont ou le premier module. Chaque site peut utiliser 32 règles, deux conditions par règle, un délai et quatre étapes de séquence. Cinq plans conservent les montages et les règles locales qui ciblent une pièce. La copie consomme du matériel et part sans charge électrique.
 - **Agrandir.** Touche INFINITUM pour ouvrir une annexe ou dupliquer un site. Chaque extension ajoute 42 socles. Les ateliers continuent à produire en parallèle, chacun avec ses moteurs et son réseau électrique. Les convoyeurs vers la réserve commune ont un temps de trajet qui dépend du site. La carte défilante de la cité comporte huit quartiers en plus des neuf chantiers. Cinq quartiers restaurés donnent accès aux lignes régionales.
 - **Installer.** Ouvre le lien direct dans Chrome sur Android, attends le premier chargement, puis choisis Installer l’application dans le menu. Le mode Économie se trouve dans les réglages. Les données restent sur ce navigateur. Les trois variantes Industrie sont séparées des anciennes parties. La reprise de la partie principale simule au maximum 30 minutes d’absence si des règles sont en service. Les variantes restent des instantanés.
+
+## Ambiance sonore
+
+Dans **Réglages → Musique et sons**, règle séparément le piano, les ambiances, les machines et les commandes. Le bouton du haut coupe ou réactive tout le son. Deux enregistrements de piano alternent automatiquement. Les [sources CC0](AUDIO.md) sont incluses dans le jeu hors ligne.
 
 ## Développement
 
