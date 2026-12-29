@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c121b">
+<title>INFINITUM · MaDeC Games</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./icon192.png">
+<link rel="apple-touch-icon" href="./icon192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+<header><div class="brand"><svg viewBox="0 0 64 32"><path d="M32 16C22 4 19 3 14 3a13 13 0 1 0 0 26C26 29 38 3 50 3a13 13 0 1 1 0 26c-5 0-9-3-18-13" stroke-width="4"/></svg>INFINITUM</div><button id="mute" aria-label="Son"></button><button data-do="settings" aria-label="Réglages"></button></header>
+<div id="metrics"></div>
+<section id="stage">
+<div class="level"><i></i><span id="level"></span><i></i></div>
+<div class="machine"><canvas id="wheel" tabindex="0" aria-label="Machine à anneaux"></canvas><button id="minus" aria-label="Réduire">−</button><button id="plus" aria-label="Agrandir">+</button><output id="gain"></output></div>
+<button id="status"></button>
+</section>
+<section id="desk">
+<div id="flow"></div>
+<button id="goal"></button>
+<div class="actions"><button id="turn" aria-label="Tourner le gisement"></button><button id="forge"></button></div>
+</section>
+<nav></nav>
+</main>
+<dialog><div class="heading"><h2></h2><button id="close" aria-label="Fermer">×</button></div><div id="body"></div></dialog>
+<aside aria-live="polite"></aside>
+<script type="module" src="./game.js"></script>
+</body></html>
