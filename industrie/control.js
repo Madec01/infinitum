@@ -1,3 +1,4 @@
+import {storage} from './districts.js'
 import {parts,label,orders} from './parts.js'
 import {materials} from './economy.js'
 
@@ -9,7 +10,7 @@ export const targets=s=>Object.keys(s.nodes).filter(i=>{
 })
 export function sense(s){
  const all=Object.values(s.nodes),b=all.filter(n=>n.type==='battery')
- const pct=b.length?100*b.reduce((sum,n)=>sum+n.charge,0)/(b.length*(200+150*(s.levels.battery||0))):0
+ const pct=b.length?100*b.reduce((sum,n)=>sum+n.charge,0)/(b.length*(storage(s))):0
  return [pct,...s.bins,+all.some(n=>n.over),+s.goods.some((v,i)=>!s.earned[i]&&v>=orders[s.tier][i][1]),s.phase||0,s.clock||0]
 }
 const matches=([index,op,threshold],values)=>index<0||(op==='lt'?values[index]<threshold:op==='eq'?Math.floor(values[index])===threshold:values[index]>=threshold)

@@ -20,7 +20,7 @@ export const cost=t=>parts[t]?.cost||[2,1]
 export function initialEconomy(){
  return {bins:[0,2,4,0],owned:{},levels:{},reserve:[0,0,6,0],gross:[0,0,0,0],inputs:[0,0,0,0],spent:[0,0,0,0],window:[],age:0}
 }
-export const limit=(s,i)=>[180,90,120,60][i]*2**(s.levels.warehouse||0)
+export const limit=(s,i)=>[180,90,120,60][i]*2**(s.levels.warehouse||0)*(s.city?.[0]?1.5:1)
 export function pay(s,i,qty){
  if(s.bins[i]<qty)throw Error('Il manque '+(qty-s.bins[i])+' · '+materials[i])
  s.bins[i]-=qty;s.spent[i]+=qty
@@ -59,15 +59,16 @@ export function improve(s,t){
 export function batch(s,t){
  const [out,need,count]=recipe[t]
  const level=s.levels[t]||0
- return [out,need*(level+1),t==='drill'?count+2*level:count*(level+1)]
+ return [out,need*(level+1),t==='drill'?count+2*level+(s.city?.[1]?2:0):count*(level+1)]
 }
-export function produce(s,g,dt){
+export function produce(s,g,dt,book,pending){
  const levels=s.levels,conveyor=1+(levels.belt||0)*.5
  for(const p of s.parcels){
-  p.progress+=dt*conveyor/1.2
+  p.progress+=dt*conveyor*((s.km?.[0]||0)>=5?4/3:1)/(1.2+Math.min(s.site||0,5)*.24)
   if(p.progress>=1){
+   pending[p.out]-=p.qty;s.freight=(s.freight||0)+1
    s.gross[p.out]+=p.qty;s.bins[p.out]+=p.qty
-   if(p.out===2)s.made+=p.qty
+   if(p.out===2)book.made+=p.qty
   }
  }
  if(s.parcels.length)s.parcels=s.parcels.filter(p=>p.progress<1)
@@ -76,18 +77,20 @@ export function produce(s,g,dt){
   if(!recipe[t])continue
   const [out,need,count]=batch(s,t)
   const rpm=Math.abs(n.rpm)
-  const reserved=s.parcels.reduce((a,p)=>a+(p.out===out?p.qty:0),0)
+  const reserved=pending[out]
   n.fault=!n.on?'En pause':n.blocked?'Couple insuffisant':rpm<.1?'Arbre arrêté':
    need&&s.bins[out-1]<need?'Manque · '+materials[out-1]:
    need&&s.bins[out-1]-need<s.reserve[out-1]?'Seuil protégé · '+materials[out-1]:
    s.bins[out]+reserved+count>limit(s,out)?'Stock plein':
-   s.parcels.length>=5+(levels.belt||0)*2?'Convoyeur saturé':''
-  n.rate=n.fault?0:Math.min(120,rpm)*count
+   s.parcels.length>=5+(levels.belt||0)*2+(s.city?.[5]?2:0)?'Convoyeur saturé':''
+  const cycles=Math.min(120,rpm)*(t==='assembly'&&s.city?.[3]?1.25:1)
+  n.rate=n.fault?0:cycles*count
   if(n.fault)continue
-  n.stroke+=Math.min(120,rpm)*dt/60
+  n.stroke+=cycles*dt/60
   if(n.stroke>=1){
    n.stroke-=1
    if(need){s.bins[out-1]-=need;s.inputs[out-1]+=need}
+   pending[out]+=count
    s.parcels.push({from:i,progress:0,out,qty:count})
   }
  }
