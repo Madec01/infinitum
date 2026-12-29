@@ -145,3 +145,17 @@ body{background:linear-gradient(#0b1014a8,#150d0b60,#130e0faa),url(./models/mill
 #accelerate small{color:#422c16}
 @media(min-width:981px){#rate{bottom:132px}}
 @media(max-width:350px){#camera{gap:1px}#rate{padding:4px 7px;font-size:12px}}
+.gearbox{background:#121918;border-radius:8px;padding:12px;border:1px solid #494739;font-size:13px;font-variant-numeric:tabular-nums}
+.gearbox svg{width:100%;height:clamp(100px,19dvh,165px);display:block;stroke:none}
+.ratios{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.ratios button{font-size:clamp(10px,2.9vw,13px);padding:9px 0;gap:4px;flex-direction:column;min-width:0}
+.ratios button[aria-pressed=true]{border-color:#f5bf7c;color:#ffd69d;background:#463624}
+.ratios small{font-size:11px}
+#estimate{font-size:14px;gap:7px}
+#estimate .row{gap:4px}
+#gearbox-link{position:fixed;left:2%;bottom:32%;display:grid;gap:1px;min-width:96px;font-size:13px;border-color:#a47c47}
+#gearbox-link small{color:#dfbf89;font-size:11px}
+@media(max-width:980px){#gearbox-link{left:3%;bottom:232px}}
+@media(max-width:699px){#gearbox-link{bottom:auto;top:calc(max(7px,env(safe-area-inset-top)) + 194px);left:3%;min-width:82px;padding:4px 8px}}
+@media(max-height:740px) and (max-width:699px){#gearbox-link{top:116px;font-size:11px;min-width:0;padding:4px}#title{left:auto;right:3%;transform:none;max-width:69%}#name{font-size:14px}}
+@media(max-height:540px){#gearbox-link{bottom:165px;top:auto}}

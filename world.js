@@ -71,6 +71,8 @@ export function world(canvas,onSelect){
     if(!p.parts[i])plus(xx,yy)
     hits.push([xx,yy,p.parts[i]?Math.max(24,56*z):23,p,'part:'+i])
    })
+   const [gx,gy]=xy(-166,119,19)
+   hits.push([gx,gy,Math.max(24,46*z),p,'pinions'])
    const info=power(s,p)
    if(p.off||info.load>1||p.resonance)label(...xy(0,170),p.off?'En pause':p.resonance?'Résonance ×2':'Surcharge',p.off?'white':p.resonance?'#a1f5ec':'#ffb879')
    if(!reduced&&!p.off){

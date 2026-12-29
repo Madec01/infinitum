@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,advance,transact,showcase,power,pole,can,sites,projectCost} from './factory.js'
+import {pairs,efficiency,fresh,advance,transact,showcase,power,pole,can,sites,projectCost} from './factory.js'
 
 test('Premier contact à 2 s puis un tour toutes les 4 s',()=>{
  const s=fresh()
@@ -103,4 +103,45 @@ test('Fichiers Blender et animations glTF du moteur et de la transmission',async
    if(name==='gear')assert(gltf.nodes.some(n=>n.name==='Rotor'))
   }
  }
+})
+
+test('Pignons · couple, charge et vitesse respectent le rapport de dents',()=>{
+ const s=fresh(),p=s.poles[0]
+ p.motor=4
+ const baseline=power(s,p)
+ for(const {input,output,ratio} of pairs){
+  assert.equal(input+output,60)
+  assert(transact(s,0,'ratio',ratio))
+  const a=power(s,p)
+  assert.equal(a.inputRpm,15)
+  assert.equal(a.rpm,15*input/output)
+  assert(Math.abs(a.ratedTorque*ratio-baseline.ratedTorque)<1e-8)
+  assert(Math.abs(a.outputKW-a.demand*efficiency)<1e-8)
+  assert(a.outputKW<=a.supply*efficiency)
+ }
+ assert(!transact(s,0,'ratio',3))
+})
+test('Pignons · la surcharge freine le moteur et la réduction rétablit sa cadence',()=>{
+ const s=fresh(),p=s.poles[0]
+ transact(s,0,'ratio',2)
+ const a=power(s,p)
+ assert(a.load>1&&a.inputRpm<15&&a.rpm<30&&a.outputKW<=a.supply*efficiency)
+ transact(s,0,'ratio',.5)
+ assert.equal(power(s,p).rpm,7.5)
+ assert.equal(power(s,p).inputRpm,15)
+})
+test('Pignons · aucun contact gratuit au changement, sauvegarde compatible',()=>{
+ const s=fresh(),p=s.poles[0]
+ delete p.turns
+ advance(s,1000)
+ const phase=p.phase
+ transact(s,0,'ratio',.5)
+ assert.equal(p.phase,phase)
+ advance(s,1999);assert.equal(s.stock.ingot,0)
+ advance(s,1);assert.equal(s.stock.ingot,2)
+ const saved=JSON.parse(JSON.stringify(s))
+ advance(s,56000);advance(saved,56000)
+ assert.deepEqual(saved,s)
+ assert.equal(s.stock.ingot,16)
+ assert.equal(p.turns,2)
 })

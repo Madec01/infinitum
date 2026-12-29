@@ -183,12 +183,12 @@ for s in [-1,1]:
                 bolt((x+16.5*sin(a),y-16.5*cos(a),z),Vector((sin(a),-cos(a),0)),1.2)
         if i:meter(x,y-16,h-27)
         else:valve(x,y,h+14,10)
-    for j in range(3):
+    for j in range(3 if s>0 else 0):
         x=s*(133+16*j)
         pipe([(x,-162,-2),(x,-162,5),(x,-160,10),(x,-156,13),(x,-151,14),(x,-95,14),(x,-90,13),(x,-85,10),(x,-83,5),(x,-83,-2)],5.4,tube if j!=1 else steel,12)
         for y in [-145,-96]:cyl((x,y,14),7,6,brass,Y)
         for y in [-162,-83]:cyl((x,y,2),7.8,4,iron)
-    valve(s*149,-122,26,12)
+    if s>0:valve(s*149,-122,26,12)
     for j in range(2):
         x=s*(145+j*30)
         pipe([(x,78,-2),(x,78,16),(x,80,21),(x,85,24),(x,90,25),(x,140,25)],6,tube,12)

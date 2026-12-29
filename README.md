@@ -1,4 +1,4 @@
-# INFINITUM · La Grande Forge 1.1
+# INFINITUM · La Grande Forge 1.2
 
 Jeu industriel incrémental de MaDeC Games. [Jouer sur GitHub Pages](https://madec01.github.io/infinitum/).
 
@@ -36,7 +36,7 @@ Le répertoire models contient les scènes Blender 4.3, les scripts Python, les 
 Pour régénérer depuis la racine avec Blender 4.3.2, garder foundry.py à côté de shops.py.
 
 ```sh
-for model in gear deck engine foundry shops airship mill distance
+for model in gear pinions deck engine foundry shops airship mill distance
 do
   blender -b -t 3 -P "models/$model.py"
 done
@@ -48,3 +48,9 @@ Le rendu du hall peut prendre plusieurs minutes. Le programme utilise les modèl
 ## Crédits et licences
 
 Modèles, graphismes, code de jeu et bande-son créés pour MaDeC Games avec Codex et Sound. Voir AUDIO.md pour la musique et les bruitages. Tous droits réservés sur les éléments originaux dans les limites prévues par la loi. Utilisation personnelle du jeu autorisée. Three.js 0.180.0 et son chargeur GLTFLoader sont fournis sous licence MIT, reproduite dans vendor/THREE-LICENSE.txt. Pour régénérer le paquet navigateur avec three@0.180.0 et esbuild@0.25.10 installés localement, exécuter `npx esbuild three-entry.js --bundle --minify --format=esm --outfile=vendor/three.js`.
+
+## Transmission par pignons
+
+Touche les deux pignons devant le moteur ou le bouton Pignons. Compare les cinq montages avant de valider. Chaque atelier garde son réglage. Le premier nombre désigne le pignon moteur, le second celui de sortie. Les paires ont toutes 60 dents au total pour conserver le même entraxe.
+
+Le régime de sortie vaut le régime moteur multiplié par le rapport des dentures. La simulation suppose un rendement de 96 %. À régime moteur nominal, le couple disponible en sortie est multiplié par 0,96 divisé par le rapport. La puissance transmise reste limitée par le moteur. En surcharge, la transmission patine, le régime réel diminue et la température monte. Les valeurs sont une approximation de jeu. Le changement de rapport conserve la phase des roues productrices.
