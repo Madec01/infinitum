@@ -14,7 +14,7 @@ python3 -m http.server 3123 --directory dist
 
 Ouvrez http://localhost:3123/. Le cache nécessite HTTPS ou localhost. Une fois « Prêt hors connexion » affiché dans Réglages, Chrome Android propose l’installation dans son menu ou dans Réglages selon le navigateur. Les sauvegardes restent dans le profil et sur le domaine utilisés. Le cache de la prochaine version est préparé avant activation dans Réglages.
 
-Le dossier dist est entièrement statique et accepte un sous-répertoire. Dans GitHub, choisir Settings → Pages → GitHub Actions pour la publication de main. Le workflow teste puis publie dist.
+Le dossier dist est entièrement statique et accepte un sous-répertoire. GitHub Pages sert la racine de gh-pages. Le workflow teste main, copie dist dans cette branche et demande sa publication.
 
 ## Production
 
