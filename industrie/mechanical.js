@@ -80,7 +80,7 @@ export function drive(s,graph,regulated,dt){
  const nodes=s.nodes
  for(const i of graph.ids){
   const n=nodes[i]
-  n.torque=0;n.blocked=false;n.driven=false;n.over=false
+  n.loss=0;n.torque=0;n.blocked=false;n.driven=false;n.over=false
  }
  for(const tree of graph.trees){
   const root=nodes[tree[0].id],cap=capacity(s,root)
@@ -125,7 +125,7 @@ export function drive(s,graph,regulated,dt){
   }
   for(const v of tree){
    const n=nodes[v.id]
-   n.driven=true;n.over=root.on&&factor<1
+   n.loss=1-v.eff;n.driven=true;n.over=root.on&&factor<1
    n.rpm=Math.abs(rpm)<.02?0:rpm*v.ratio
    // Available torque after the other branches draw their share at the valve setting.
    const spare=cap-(load-branch[v.id])*root.speed/30

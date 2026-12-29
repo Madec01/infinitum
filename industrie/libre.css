@@ -192,3 +192,5 @@ article button b{font-size:12px;color:var(--cyan)}
  #contracts{top:58px}
  #space,body.inspecting #space{top:55px}
 }
+aside [data-act=layer]{font-size:12px;padding:4px 8px;color:#90ecea}
+.free aside button:not([data-act=free]){display:none}

@@ -50,3 +50,10 @@ test('no free products, no battery cloning or purchase on rejected edit',()=>{
  assert.throws(()=>edit(s,{kind:'place',type:'engine',id:17}))
  assert.deepEqual(s,snapshot)
 })
+import {forecast,delta} from './diagnostic.js'
+test('forecasts see overload and leave the ledger untouched',()=>{
+ const s=line(),snapshot=structuredClone(s)
+ const b=edit(s,{kind:'valve',id:15,speed:60})
+ assert.match(delta(forecast(s),forecast(b),18),/surcharge/)
+ assert.deepEqual(s,snapshot)
+})

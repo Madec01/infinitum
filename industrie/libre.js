@@ -1,3 +1,4 @@
+import {forecast,delta,layers} from './diagnostic.js'
 import {materials,recipe,tech,limit,net,cost,price,batch} from './economy.js'
 import {plan} from './plans.js'
 import {star,favorite,picture,images,rackControl,drawRack} from './rack.js'
@@ -43,7 +44,7 @@ try{
  first=!localStorage.getItem('industrie-help')
  muted=localStorage.getItem('industrie-mute')==='true'
 }catch{state=starter();first=true}
-const undo=[],ui={selected:null,mode:'',type:'',preview:null,dir:0}
+const undo=[],ui={layer:0,selected:null,mode:'',type:'',preview:null,dir:0}
 const camera=controls($('#bench'),tap,drag,release,valve,port)
 function notice(msg){
  $('#notice').textContent=msg;$('#notice').hidden=false
@@ -102,6 +103,8 @@ function preview(id){
    const count=p.mates.length
    if(count)p.message=count+' contact'+(count>1?'s':'')+' automatique'+(count>1?'s':'')
   }
+  if(mode==='place'&&parts[type].teeth||mode==='link'&&type!=='wire')
+   p.message=(p.mates?.length?p.mates.length+' contact · ':'')+delta(forecast(state),forecast(result),id)
  }catch(e){p.error=e.message}
  ui.preview=p;dirty=true
 }
@@ -183,7 +186,7 @@ function describe(n){
  if(n.type==='auto')return n.powered?'Livraison automatique · régulation active':'Relie le régulateur au courant.'
  if(d.watts)return !n.on?'Éteint':n.watts?num(n.watts)+' W · en service':issue(n.fault||'Hors tension')
  if(!n.driven)return issue('Aucun arbre moteur connecté')
- if(n.blocked)return issue('Piston bloqué · '+num(n.torque)+' / 11 N·m')
+ if(n.blocked)return issue('Piston bloqué · '+num(n.torque)+' / 5 N·m')
  let info=(n.rpm<0?'↶ ':'↷ ')+num(rate)+' tr/min · '+num(n.torque)+' N·m'
  if(n.type==='pump'&&rate<35.95)info=issue('Débit nul · '+num(rate)+' / 36 tr/min')
  else if(n.type==='pump'&&!report.lamps)info=issue('Galerie dans le noir')
@@ -217,6 +220,8 @@ function inspect(){
  }else{
   title=parts[n.type].name+' · '+label(id)
   info=describe(n)
+  if(ui.layer===1&&!parts[n.type].only)info+=' · pertes '+Math.round(100*n.loss)+' %'
+  if(ui.layer===3&&recipe[n.type]){const i=recipe[n.type][0];info+=' · '+materials[i]+' '+state.bins[i]+'/'+limit(state,i)}
   if(n.type==='engine')actions+=btn('valve','Vanne · '+n.speed)
   if(['clutch','relay','turbine','engine'].includes(n.type)||parts[n.type].load||parts[n.type].watts)actions+=btn('toggle',n.on?'Couper':'Activer')
   if(parts[n.type].watts)actions+=btn('priority',n.priority?'Prioritaire':'Priorité',n.priority?'active':'')
@@ -248,7 +253,7 @@ function hud(){
  const intro=first?'Démarre la foreuse. Glisse une machine sur un trou, puis relie ses axes du doigt.':''
  const built=t=>Object.values(s.nodes).some(n=>n.type===t)
  const guide=!built('furnace')?'Une fonderie transforme le minerai en lingots.':!built('press')?'La presse transforme les lingots en pièces.':!built('assembly')?'L’assemblage ouvre la fabrication de machines.':''
- const tip=r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.capacity?guide||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
+ const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+num(r.wanted)+' W demandés pour '+r.capacity+' W':r.auto?'Régulateur en service · livraisons automatiques':r.capacity?guide||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
  set('#hint',ui.mode||ui.selected!==null?'':intro||tip)
  const all=s.earned.every(Boolean)
  const key=s.tier+':'+s.history.length
@@ -306,11 +311,20 @@ function panel(which){
   body='<p>Le débit net est mesuré sur la dernière minute, achats et livraisons compris. Touche un seuil pour garder une réserve.</p>'+
    materials.map((m,i)=>row(m,s.bins[i]+' / '+limit(s,i)+' · '+net(s,i)+'/min')+(i<3?btn('reserve:'+i,'Réserve protégée · '+s.reserve[i]):'')).join('')+
    '<h3>Par cycle</h3>'+Object.keys(recipe).map(t=>{const [i,a,b]=batch(s,t);return row(parts[t].name,(i?a+' '+materials[i-1]:'Roche')+' → '+b+' '+materials[i])}).join('')+boost(s)
+ }else if(k==='estimate'){
+  title=tech[v][0]
+  const [i,qty]=price(s,v)
+  body='<p>'+tech[v][1]+'</p>'+row('Coût',qty+' '+materials[i].toLowerCase())
+  try{
+   const next=edit(s,{kind:'upgrade',type:v})
+   body+='<h3>Projection à 3 secondes</h3><p>'+delta(forecast(s),forecast(next),Object.keys(s.nodes).find(i=>s.nodes[i].type===v))+'</p>'+btn('buy:'+v,'Investir','brass')
+  }catch(e){body+='<p>'+e.message+'</p>'}
+  body+=btn('improve','Retour')
  }else if(k==='improve'){
   title='Investissements'
   body='<p>Les améliorations bénéficient à tout le parc. Le montage détermine toujours le débit réel.</p>'+Object.entries(tech).map(([t,[name,hint]])=>{
    const [i,qty,max]=price(s,t)
-   return btn('buy:'+t,'<span>'+name+' · '+(s.levels[t]||0)+'<em>'+hint+'</em></span><b>'+(max?'Max':qty+' '+materials[i].toLowerCase())+'</b>','',max)
+   return btn('estimate:'+t,'<span>'+name+' · '+(s.levels[t]||0)+'<em>'+hint+'</em></span><b>'+(max?'Max':qty+' '+materials[i].toLowerCase())+'</b>','',max)
   }).join('')
  }else if(k==='stock'){
   title=ui.replace?'Remplacer la pièce':'Réserve de pièces'
@@ -371,6 +385,11 @@ function panel(which){
 }
 function act(a){
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
+ if(k==='layer'){
+  ui.layer=(ui.layer+1)%4
+  $('[data-act=layer]').textContent=layers[ui.layer];dirty=true;hud();return
+ }
+ if(k==='estimate')return panel(a)
  if(k==='star'){star(v);drawRack(state);bumpStar(v);return}
  if(k==='bins'||k==='improve')return panel(k)
  if(k==='reserve'){

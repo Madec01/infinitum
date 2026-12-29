@@ -1,3 +1,4 @@
+import {paint} from './diagnostic.js'
 import * as T from '../vendor/three.js'
 import {finish} from '../finish.js'
 import {xyz,pitch} from './inputs.js'
@@ -265,6 +266,7 @@ export async function makeScene(canvas,overlay,thumbnails){
     ring([project(i,19)[0]+Math.cos(a)*u*(def.teeth*.9-5),project(i,19)[1]+Math.sin(a)*u*(def.teeth*.9-5)*Math.sin(pitch)],2.3,'#ffe4a0',true)
    }
   }
+  if(!free&&!mode)paint(c,s,graph,ui,project,t,u)
   if(!free&&ui.first&&selected==null&&!mode&&s.nodes[15]?.type==='engine'){
    // Compact leaders make the first machine identifiable on a narrow phone.
    for(const [id,title,dx,dy] of [[15,'Moteur',-10,52],[16,'Foreuse',18,-48]]){
