@@ -29,4 +29,8 @@ Le code Industrie est isolé dans `industrie/`. Les modèles animés de producti
 
 Seule la version actuelle est publiée. Les anciennes adresses redirigent vers [le jeu](https://madec01.github.io/infinitum/). Les anciennes sauvegardes restent sur l’appareil.
 
+Si l’ancien sélecteur reste affiché, ouvre [Actualiser INFINITUM](https://madec01.github.io/infinitum/reforge.html) en ligne sur le même navigateur. Ce lien contourne la page d’accueil conservée par l’ancien cache. Le téléchargement complet précède le remplacement du cache. Les sauvegardes locales sont conservées.
+
+Après compilation, `python3 tests/migration.py` vérifie le passage depuis le dernier menu historique, avec et sans le lien d’actualisation, puis les raccourcis hors connexion. Ce test nécessite l’historique Git de gh-pages.
+
 Le jeu recherche une mise à jour au lancement, au retour au premier plan, à la reconnexion et toutes les 30 minutes en jeu. Une fois la nouvelle version téléchargée, touche la bannière ou utilise **Réglages → Mettre à jour**. La partie est sauvegardée avant le rechargement. Sans réseau, la dernière version installée reste disponible.

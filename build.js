@@ -2,7 +2,7 @@ import {readdirSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 
 const {version}=JSON.parse(readFileSync('package.json'))
-const files=['index.html','industrie.webmanifest','camera.js','audio.js','finish.js','AUDIO.md',...readdirSync('sounds').filter(f=>f.endsWith('.mp3')).sort().map(f=>'sounds/'+f),
+const files=['index.html','reforge.html','industrie.webmanifest','camera.js','audio.js','finish.js','AUDIO.md',...readdirSync('sounds').filter(f=>f.endsWith('.mp3')).sort().map(f=>'sounds/'+f),
  'icon192.png','icon512.png','maskable.png','vendor/three.js','vendor/THREE-LICENSE.txt',
  'models/cite.png','models/airship-low.glb','models/pinions.glb']
 for(const model of ['engine','industrie','modules','pinions','reveil','shops','table']){
