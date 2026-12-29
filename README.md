@@ -1,10 +1,23 @@
-# INFINITUM · 1.0.0
+# INFINITUM · La Grande Forge 1.1
 
-Un jeu d’automatisation en français de MaDeC Games. Tournez le fer sous la pointe, forgez un lingot puis maintenez le bouton. Dix lingots lancent le moteur. Dans **Progrès → Essayer la compression en démo**, confirmez la transformation et touchez + pour revenir à l’usine fille. Quittez la démo via Réglages.
+Jeu industriel incrémental de MaDeC Games. [Jouer sur GitHub Pages](https://madec01.github.io/infinitum/).
 
-## Lancer
+La fonderie démarre automatiquement. À chaque rencontre entre le minerai et le creuset, deux lingots tombent en stock. Achète la première accélération avec trois lingots. Touche ensuite un emplacement à droite ou la commande Construire pour installer une presse. Touche les engrenages pour changer de rapport ou ajouter des secteurs.
 
-Node.js 22 ou 24 et Python 3 suffisent. Aucun paquet JavaScript externe.
+Le compteur de puissance indique la demande et la capacité en kW. Une surcharge ralentit uniquement l’atelier concerné. Le moteur, les multiplicateurs de transmission, le refroidissement, le débrayage et le turbo permettent de retrouver du débit. Le bouton aux deux losanges change l’inclinaison de la caméra. Pince ou utilise + et − pour zoomer, glisse pour déplacer la vue.
+
+## Développement industriel
+
+- La fonderie alimente la câblerie, la distillerie, la centrale et l’atelier robotique. La carte permet de choisir leurs emplacements. Chaque pôle dessert un convoyeur et possède sa propre motorisation.
+- Trois contacts simultanés sur une transmission déclenchent cinq secondes de résonance. Le turbo dure huit secondes et se recharge en quarante. La turbine récupère la chaleur à 45 °C, la centrifugeuse sépare les cristaux à 40 tr/min.
+- Chaque grand chantier demande quatre livraisons. Quand la priorité aux chantiers est active, les consommateurs automatiques laissent en stock le coût de la livraison suivante. Chaque achat manuel reste possible.
+- Le dirigeable ouvre la compression. La forge stellaire consomme les produits du complexe initial. Les ateliers d’origine restent accessibles depuis la carte. Une simulation unique sert les deux échelles.
+- Dans Réglages, la démo isolée démarre avec cinq ateliers. Touche Compresser l’usine et choisis un emplacement. Quitte la démo pour reprendre ta propre partie.
+- Le mode Classique conserve l’ancienne partie à anneaux sous son identifiant de sauvegarde initial. La partie 3D démarre séparément. La progression hors ligne est limitée à 24 heures par absence.
+
+## Exécuter et vérifier
+
+Node.js 22 ou 24 suffit pour le build. Le jeu fonctionne en WebGL 2. Les exports Blender et le moteur Three.js sont livrés localement.
 
 ```sh
 npm test
@@ -12,31 +25,26 @@ npm run build
 python3 -m http.server 3123 --directory dist
 ```
 
-Ouvrez http://localhost:3123/. Le cache nécessite HTTPS ou localhost. Une fois « Prêt hors connexion » affiché dans Réglages, Chrome Android propose l’installation dans son menu ou dans Réglages selon le navigateur. Les sauvegardes restent dans le profil et sur le domaine utilisés. Le cache de la prochaine version est préparé avant activation dans Réglages.
+Ouvrir http://localhost:3123/. Le cache nécessite HTTPS ou localhost. Une fois « Prêt hors connexion » affiché dans Réglages, utiliser le menu de Chrome sur Android puis Ajouter à l’écran d’accueil et Installer. Les sauvegardes restent liées au navigateur et au domaine. Après une mise à jour, les anciens clients peuvent sélectionner « Sauvegarder et mettre à jour » dans Réglages.
 
-Le dossier dist est entièrement statique et accepte un sous-répertoire. GitHub Pages sert la racine de gh-pages. Le workflow teste main, copie dist dans cette branche et demande sa publication.
+Les tests Node couvrent les contacts, les vitesses extrêmes, la surcharge, les stocks, les convoyeurs, la compression, la priorité des chantiers, le parcours jusqu’à la sphère de Dyson et les règles classiques. Le script tests/mobile.py est réservé au mode Classique. Les tests navigateur requièrent Playwright Python et Chromium. Le workflow Pages vérifie main puis publie dist à la racine de gh-pages.
 
-## Production
+## Sources 3D et animations
 
-- Une rotation manuelle vaut un quart de tour. Le premier moteur avance toutes les deux secondes. Touchez les emplacements libres pour ajouter des gisements. Faites glisser, vérifiez la prévision puis appliquez le changement.
-- Dans Atelier, réglez vitesse et direction et couplez les couronnes. Pour produire des planches, mettez une scie en face du bois. Quatre planches permettent de passer à 1 000 unités. Le charbon et le générateur maintiennent l’alimentation. La manivelle est indépendante.
-- Pour une première compression, utilisez trois couples fer/four et un couple charbon/générateur. Laissez une presse fixe au nord, activez la recherche et accumulez 600 plaques et 30 points. La mère puise directement dans le stock partagé. Le bouton − remonte à la mère après réouverture.
-- Essais compare les passages exacts en 48 secondes. Stocks permet de suivre le trajet. Le débit net exclut les achats et tient compte des consommations des machines. Les 60 premières secondes affichent les flux déjà réalisés.
-- Le calcul utilise les dates des passages en millisecondes et le banc utilise des tiers de seconde. La reprise est limitée à 24 heures par absence. Un verrou Web Locks réserve la sauvegarde à un seul onglet sur les navigateurs compatibles. Une copie antérieure est conservée. Le journal local garde les commandes récentes et une graine fixe.
-- Les mouvements réduits désactivent les interpolations et diminuent la résolution et la fréquence de dessin. Les détails hors cadre ne sont pas calculés graphiquement. Les deux niveaux partagent une seule simulation.
+Le répertoire models contient les scènes Blender 4.3, les scripts Python, les GLB complets et les versions pour les vues distantes. Le plateau, les pièces, les machines, les hélices, les pistons, les portes et les engrenages sont modélisés dans Blender. La phase de la simulation pilote les clips glTF via AnimationMixer. Les convoyeurs, la vapeur, les étincelles, les changements d’échelle et les commandes de caméra sont pilotés par le navigateur. Le fond de l’aciérie est un rendu fixe Blender Cycles. Les matériaux et l’usure sont calculés dans finish.js.
 
-## Reproduire les contrôles
-
-Les tests Node couvrent les cadences, les bacs, la panne, les capteurs, la reprise, la compression, les bilans et une journée simulée. Pour le parcours tactile accéléré, démarrez le serveur ci-dessus puis lancez dans un autre terminal avec Playwright Python et Chromium installés.
+Pour régénérer depuis la racine avec Blender 4.3.2, garder foundry.py à côté de shops.py.
 
 ```sh
-CHROMIUM=/usr/bin/chromium python3 tests/mobile.py
+for model in gear deck engine foundry shops airship mill distance
+do
+  blender -b -t 3 -P "models/$model.py"
+done
+npm run build
 ```
 
-Tests de développement sous Chromium Linux en émulation tactile 360 × 800 et 412 × 915. Vérification du démarrage hors ligne, de deux onglets et du remplacement du cache. Sur 100 images, vue mère à vitesse normale, environ 59 images/s, 95e centile à 22,9 ms. Avec horloge ×20 et six changements d’échelle sur 180 images, 39,5 images/s, 57,7 ms au 95e centile, 2,8 Mo de tas JS et environ 154 appels Canvas de dessin par image navigateur. En mode réduit, 47,8 rafraîchissements navigateur/s et 95 appels par rafraîchissement, avec dessin limité à environ 30 Hz. Mesures indicatives du cloud, hors mémoire graphique. Aucun téléphone physique testé.
+Le rendu du hall peut prendre plusieurs minutes. Le programme utilise les modèles détaillés sur le pôle sélectionné et les exports simplifiés à distance. Le cache PWA est versionné par le contenu des fichiers.
 
-## Création et droits
+## Crédits et licences
 
-Le cadran, ses textures et les pictogrammes sont générés par wheel.js en Canvas 2D avec relief simulé. conveyor.js projette les volumes du convoyeur en vue orthographique. Pour régénérer les icônes, exécutez python3 icons.py après installation de Pillow et NumPy. Le logo et les symboles sont en SVG dans index.html et ui.js. La musique originale et les effets sont décrits dans AUDIO.md.
-
-Code, graphismes et musique réalisés pour MaDeC Games avec Codex et Sound. Tous droits réservés dans la mesure permise par la loi. Utilisation personnelle du jeu autorisée. Aucune licence générale de redistribution accordée. Aucun composant tiers embarqué.
+Modèles, graphismes, code de jeu et bande-son créés pour MaDeC Games avec Codex et Sound. Voir AUDIO.md pour la musique et les bruitages. Tous droits réservés sur les éléments originaux dans les limites prévues par la loi. Utilisation personnelle du jeu autorisée. Three.js 0.180.0 et son chargeur GLTFLoader sont fournis sous licence MIT, reproduite dans vendor/THREE-LICENSE.txt. Pour régénérer le paquet navigateur avec three@0.180.0 et esbuild@0.25.10 installés localement, exécuter `npx esbuild three-entry.js --bundle --minify --format=esm --outfile=vendor/three.js`.

@@ -9,7 +9,7 @@ with sync_playwright() as pw:
  t.on('pageerror',lambda e: errors.append(str(e)))
  t.set_default_timeout(5000)
  t.add_init_script('''let elapsed=0,base=Date.now(); Date.now=()=>base+elapsed;window.jump=n=>elapsed+=n''')
- t.goto('http://localhost:3123/')
+ t.goto('http://localhost:3123/classique.html')
  def tap(q):t.locator(q).first.tap()
  def cmd(q):tap('[data-do="'+q+'"]')
  def jump(n):
