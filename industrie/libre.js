@@ -347,7 +347,7 @@ function tiles(data,act,filter=()=>true){
  return '<div class="tiles">'+Object.entries(data).filter(([t,d])=>filter(t,d)).map(([t,d])=>{
   const count=remaining(state,t)
   const [index,qty]=cost(t),locked=d.unlock!=null&&!state.done[d.unlock]
-  return '<div class="tile">'+btn(act+':'+t,picture(t)+'<span>'+d.name+'<em>'+(d.source?d.source+' W':d.load?d.load+' W à 30 tr/min':d.upper?'Bas '+d.teeth+' · haut '+d.upper:d.teeth?'Contact '+(60-d.teeth):d.watts?d.watts+' W':d.hint.split('.')[0])+'</em></span><i>'+(locked?'Verrouillé':count?count+' en stock':qty+' '+materials[index].toLowerCase())+'</i>','',locked)+btn('star:'+t,favorite(t)?'★':'☆')+'</div>'
+  return '<div class="tile">'+btn(act+':'+t,picture(t)+'<span>'+d.name+'<em>'+(d.source?d.source+' W':d.load?d.load+' W à 30 tr/min':d.upper?'Bas '+d.teeth+' · haut '+d.upper:d.teeth?'Contact '+(60-d.teeth):d.watts?d.watts+' W':d.hint.split('.')[0])+'</em></span><i>'+(locked?'Verrouillé':count?count+' en stock':qty+' '+materials[index].toLowerCase())+'</i>','',locked)+'<button data-act="star:'+t+'" aria-label="Favori · '+d.name+'" aria-pressed="'+favorite(t)+'">'+(favorite(t)?'★':'☆')+'</button></div>'
  }).join('')+'</div>'
 }
 function refreshPanel(){
@@ -574,7 +574,7 @@ function act(a){
   $('[data-act=layer]').textContent=layers[ui.layer];dirty=true;hud();return
  }
  if(k==='estimate')return panel(a)
- if(k==='star'){star(v);drawRack(state);bumpStar(v);return}
+ if(k==='star'){star(v);drawRack(state);bumpStar();return}
  if(k==='bins'||k==='improve')return panel(k)
  if(k==='reserve'){
   const qty=Math.min(limit(state,+v),Number($('#target'+v).value))
@@ -648,8 +648,12 @@ function act(a){
  }
  dirty=true;hud()
 }
-function bumpStar(t){
- document.querySelectorAll('.tile button[data-act^="star:"]').forEach(b=>b.textContent=favorite(b.dataset.act.split(':')[1])?'★':'☆')
+function bumpStar(){
+ document.querySelectorAll('.tile button[data-act^="star:"]').forEach(b=>{
+  const pinned=favorite(b.dataset.act.split(':')[1])
+  b.textContent=pinned?'★':'☆'
+  b.setAttribute('aria-pressed',String(pinned))
+ })
 }
 function choose(type,repeat=true){
  reset()
