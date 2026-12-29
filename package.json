@@ -1,0 +1,1 @@
+{"name":"infinitum","type":"module","version":"1.0.0","scripts":{"test":"node --test","build":"node build.js"}}
