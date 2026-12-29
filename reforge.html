@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFINITUM · Actualisation</title>
+<style>
+body{background:#10181b;color:#ffe7c0;font:16px/1.5 system-ui;display:grid;place-items:center;min-height:90vh;margin:0}
+main{width:min(82vw,410px);border-left:3px solid #d9a258;padding:1.2em;background:#1a282b}
+h1{font:24px Georgia;letter-spacing:3px;color:#ffce86}a{color:#8de4e4}
+</style></head>
+<body><main><h1>INFINITUM</h1>
+<p role="status">Ouverture du dernier atelier…</p>
+<small>Les sauvegardes restent sur cet appareil.</small>
+<p hidden><a href="reforge.html">Réessayer</a></p>
+</main>
+<script type="module">
+// The old offline router passes through uncached paths ending in forge.html.
+// Keep this page independent of every script, style and asset in that cache.
+const sw=navigator.serviceWorker
+const openGame=()=>location.replace('./')
+async function repair(){
+ if(!sw||!sw.controller)return openGame()
+ sw.addEventListener('controllerchange',openGame,{once:true})
+ const reg=await sw.register('./sw.js',{updateViaCache:'none'})
+ await reg.update()
+ const worker=reg.installing
+ if(worker)await new Promise((resolve,reject)=>{
+  function check(){
+   if(worker.state==='redundant')reject(Error())
+   if(['installed','activating','activated'].includes(worker.state))resolve()
+  }
+  worker.addEventListener('statechange',check)
+  check()
+ })
+ if(reg.waiting)reg.waiting.postMessage('activate')
+ else if(reg.active?.state==='activated')openGame()
+}
+function retry(){
+ document.querySelector('[role=status]').textContent='Actualisation interrompue. Vérifie ta connexion puis réessaie.'
+ document.querySelector('p[hidden]')?.removeAttribute('hidden')
+}
+setTimeout(retry,90000)
+repair().catch(retry)
+</script></body></html>
