@@ -26,7 +26,8 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     def ready():
         t.wait_for_selector('#loading',state='hidden')
         t.wait_for_function('!!navigator.serviceWorker.controller')
-        if t.locator('[data-act="guideSkip"]:visible').count(): tap('guideSkip')
+        skip=t.locator('dialog[open] [data-act="guideSkip"]')
+        if skip.count(): skip.tap()
     def publish(key):
         (root/'index.html').write_text(Path('dist/index.html').read_text().replace('data-version="','data-version="'+key))
         (root/'sw.js').write_text(Path('dist/sw.js').read_text().replace('name=prefix+',"name=prefix+'"+key+"'+"))
