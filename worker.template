@@ -1,14 +1,19 @@
 const prefix='madec-infinitum-'+self.registration.scope+'-',name=prefix+'HASH'
-self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(FILES)))
-self.onactivate=e=>e.waitUntil((async()=>{
- for(const id of await caches.keys())if(id.startsWith(prefix)&&id!==name)await caches.delete(id)
- await clients.claim()
+const files=FILES
+self.oninstall=e=>e.waitUntil((async()=>{
+ const cache=await caches.open(name)
+ await cache.addAll(files.map(path=>new Request(path,{cache:'reload'})))
 })())
-self.onmessage=e=>{if(e.data==='activate')self.skipWaiting()}
+self.onactivate=e=>e.waitUntil((async()=>{
+ await clients.claim()
+ for(const id of await caches.keys())if(id.startsWith(prefix)&&id!==name)await caches.delete(id)
+})())
+self.onmessage=e=>{if(e.data==='activate')e.waitUntil(self.skipWaiting())}
 self.onfetch=e=>{
- if(!e.request.url.startsWith(self.registration.scope))return
- e.respondWith(caches.open(name).then(async c=>{
-  const data=await c.match(e.request.mode==='navigate'&&!/(classique|forge|libre|industrie)\.html$/.test(new URL(e.request.url).pathname)?'index.html':e.request,{ignoreSearch:true})
-  return data||fetch(e.request)
+ if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return
+ e.respondWith(caches.open(name).then(async cache=>{
+  const path=new URL(e.request.url)
+  const target=path.pathname.endsWith('/')?'index.html':e.request
+  return await cache.match(target,{ignoreSearch:true})||fetch(e.request)
  }))
 }

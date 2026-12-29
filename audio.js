@@ -20,8 +20,8 @@ export function mix(m, e, level) {
   if (ctx) update()
 }
 
-export function unlock(track='atelier.mp3') {
-  if(typeof track!=='string')track='atelier.mp3'
+export function unlock(track='veille.mp3') {
+  if(typeof track!=='string')track='veille.mp3'
   const Context = window.AudioContext || window.webkitAudioContext
   if (!Context || document.hidden) return
   if (!ctx) {
