@@ -1,32 +1,26 @@
 <!doctype html>
-<html lang="fr"><head>
+<html lang="fr" data-version="3.4.0"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101619">
-<title>INFINITUM · La dernière mécanique</title>
-<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon192.png">
-<link rel="stylesheet" href="veille.css">
-</head>
-<body>
-<div id="city"></div><div id="lights"></div><div id="shade"></div>
-<canvas id="bench" aria-label="Atelier mécanique 3D"></canvas>
-<header>
-<div class="brand"><svg viewBox="0 0 64 32"><path d="M32 16C22 4 19 3 14 3a13 13 0 1 0 0 26C26 29 38 3 50 3a13 13 0 1 1 0 26c-5 0-9-3-18-13" stroke-width="4"/></svg>INFINITUM</div>
-<section id="meters"></section>
-<div class="tools"><a class="libre" href="industrie.html">Industrie <b>V3.3</b></a><button id="mute" data-do="mute" aria-label="Son"></button><button data-do="settings" aria-label="Réglages"></button></div>
-</header>
-<main><div id="chapter"></div><h1></h1><p id="story"></p><div id="progress"></div></main>
-<button id="aim" data-do="go" aria-label="Objectif" hidden></button>
-<aside aria-label="Vue du plateau">
-<button data-do="minus" aria-label="Zoom arrière">−</button>
-<button data-do="home" title="Recentrer tout le plateau"><span>Tout voir</span></button>
-<button data-do="plus" aria-label="Zoom avant">+</button>
-<button data-do="free" aria-pressed="false"><span>Vue libre</span></button>
-</aside>
+<meta name="theme-color" content="#101619"><title>INFINITUM · Industrie</title>
+<link rel="manifest" href="./industrie.webmanifest"><link rel="icon" href="icon192.png">
+<link rel="stylesheet" href="industrie/libre.css">
+</head><body>
+<div id="sky"></div><div id="town"></div>
+<canvas id="bench" aria-label="Établi de 42 socles. Glisse pour tourner et pince pour zoomer."></canvas><canvas id="glass"></canvas>
+<div id="space"></div>
+<header><button data-act="areas" class="brand"><svg viewBox="0 0 64 32"><path d="M32 16C22 4 19 3 14 3a13 13 0 1 0 0 26C26 29 38 3 50 3a13 13 0 1 1 0 26c-5 0-9-3-18-13" stroke-width="4"/></svg><div>INFINITUM<small>MES ATELIERS ▾</small></div></button>
+<button id="meters" data-act="report" aria-label="Bilan énergétique"></button>
+<div class="tools"><button data-act="mute" title="Son" aria-label="Son"></button><button data-act="help" title="Guide" aria-label="Guide"></button><button data-act="settings" title="Sauvegardes et réglages" aria-label="Sauvegardes et réglages"></button></div></header><div id="store"><button data-act="bins" id="bins"></button><button data-act="improve" aria-label="Investissements">↑</button></div>
+<section id="contracts"><div class="eyebrow">Chantiers de la cité</div><div id="jobs"></div></section>
+<aside aria-label="Caméra"><button data-act="city">Cité</button><button data-act="layer">Calques</button><button data-act="plus" title="Zoom avant">+</button><button data-act="home" title="Tout voir" aria-label="Tout voir"></button><button data-act="minus" title="Zoom arrière">−</button><button data-act="free" title="Vue libre" aria-label="Vue libre"></button></aside>
+<button hidden id="upgrade" data-act="update">Mise à jour disponible · Mettre à jour</button>
+<div id="notice" role="status" hidden></div>
+<div id="loading">Ouverture de l’atelier…</div>
 <footer>
-<button data-do="journal">Journal</button><button data-do="board">Circuit</button>
-<button id="go" data-do="go" disabled>Chargement…</button>
-<button data-do="drive">Pignons</button><button data-do="machines">Machines</button>
+<section id="inspect" hidden></section>
+<div id="hint"></div>
+<div id="rack"></div><nav><button data-act="stock">Ajouter</button><button data-act="links">Relier</button><button data-act="power" class="brass">Démarrer</button><button data-act="undo">Annuler</button><button data-act="report">Bilan</button></nav>
 </footer>
-<dialog><div class="top"><small>INFINITUM</small><button data-do="close" aria-label="Fermer">×</button></div><article></article></dialog>
-<script type="module" src="veille.js"></script>
+<dialog><div class="top"><small>INFINITUM · INDUSTRIE</small><button data-act="close" aria-label="Fermer">×</button></div><article></article></dialog>
+<script type="module" src="industrie/libre.js"></script>
 </body></html>

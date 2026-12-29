@@ -1,3 +1,4 @@
+import {updates} from './updates.js'
 import {lines,lineStatus} from './routes.js'
 import {name,panelAreas} from './areas.js'
 import {city,district,readyDistrict,progress} from './city.js'
@@ -58,7 +59,7 @@ function notice(msg){
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').hidden=true,2900)
 }
 function persist(){
- try{save(state);localStorage.setItem('industrie-mute',String(!!muted))}
+ try{save(state);localStorage.setItem('industrie-mute',String(!!muted));return true}
  catch{notice('Sauvegarde locale indisponible.')}
 }
 function ready(){
@@ -435,11 +436,10 @@ function panel(which){
   body='<p>Le mode économie allège les modèles et les contours. Choisir un mode sauvegarde puis recharge l’atelier.</p>'+btn('gpu:auto','Automatique')+btn('gpu:eco','Économie')+btn('gpu:detail','Détaillés')
  }else if(k==='settings'){
   title='Mes ateliers'
-  body=btn('automation','Automates')+btn('plans','Mes plans')+btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
+  body=btn('update','Mettre à jour','brass')+'<p id="updateStatus" role="status"></p>'+btn('automation','Automates')+btn('plans','Mes plans')+btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
    [1,2,3].map(i=>'<div class="actions">'+btn('save:'+i,'Archiver '+i)+btn('load:'+i,'Reprendre '+i,'',!localStorage.getItem('infinitum-industrie-31'+i))+'</div>').join('')+
    btn('graphics','Graphismes · '+({eco:'Économie',detail:'Détaillés'}[localStorage.getItem('industrie-render')]||'Automatique'))+
-   btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')+
-   '<a href="libre.html">Atelier libre V3 →</a><a href="index.html">Campagne V2.2 →</a><a href="forge.html">La Grande Forge →</a><a href="classique.html">Version classique →</a>'
+   btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')
  }else if(k==='help'){
   title='Les clés de l’atelier'
   body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche INFINITUM pour agrandir les ateliers et Cité pour explorer la carte. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+
@@ -450,6 +450,7 @@ function panel(which){
    '<h3>Caméra et annulation</h3><p>Glisse pour tourner, pince pour zoomer puis glisse pour déplacer. L’œil masque les commandes. Annuler restaure tout l’atelier au moment de la modification précédente, production comprise.</p>'
  }
  $('article').innerHTML='<h2>'+title+'</h2>'+body
+ if(k==='settings')updater.render()
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
  if($('.pan'))$('.pan').scrollLeft=cityScroll
@@ -458,6 +459,7 @@ function panel(which){
  if(k==='job'||k==='report')refreshPanel()
 }
 function act(a){
+ if(a==='update')return updater.manual()
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
  if(k==='gpu'){persist();localStorage.setItem('industrie-render',v);location.reload();return}
  if(k==='route'){run({kind:'route',id:+v});return panel('lines')}
@@ -656,4 +658,4 @@ document.addEventListener('visibilitychange',()=>{
   if(seconds)notice('Reprise · '+seconds+' s simulées')
  }
 })
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+const updater=updates(persist)

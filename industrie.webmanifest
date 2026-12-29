@@ -3,7 +3,7 @@
   "short_name": "Industrie",
   "description": "Construis tes propres machines pour réveiller la cité.",
   "id": "./industrie.html",
-  "start_url": "./industrie.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

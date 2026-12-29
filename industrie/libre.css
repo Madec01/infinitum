@@ -237,3 +237,5 @@ header .brand small{color:#ffcb78;letter-spacing:.13em;text-transform:uppercase}
  .actions button{padding:4px 2px;font-size:12px}
  #rack span{font-size:9px}
 }
+#upgrade{position:fixed;top:38%;left:50%;transform:translateX(-50%);z-index:5;width:max-content;max-width:94vw;background:#16332f;color:#bcffe1;border-color:#96ebc9}
+#updateStatus{font-size:13px;color:var(--cyan)}
