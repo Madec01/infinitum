@@ -20,7 +20,8 @@ export function mix(m, e, level) {
   if (ctx) update()
 }
 
-export function unlock() {
+export function unlock(track='atelier.mp3') {
+  if(typeof track!=='string')track='atelier.mp3'
   const Context = window.AudioContext || window.webkitAudioContext
   if (!Context || document.hidden) return
   if (!ctx) {
@@ -43,7 +44,7 @@ export function unlock() {
     air = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
     const wave = air.getChannelData(0)
     for (let i = 0; i < wave.length; i++) wave[i] = Math.random() * 2 - 1
-    fetch(new URL('./atelier.mp3', import.meta.url))
+    fetch(new URL(track, import.meta.url))
       .then(resp => resp.arrayBuffer())
       .then(bytes => ctx.decodeAudioData(bytes))
       .then(buffer => {
@@ -127,4 +128,7 @@ export function sound(name) {
       strike(3300, 740, .21, .53, .028, true)
     }
   }
+}
+export function hiss(){
+ if(ctx&&effects)strike(2400,190,.085,1.3,0,true)
 }

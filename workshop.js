@@ -234,3 +234,105 @@ export async function createScene(canvas){
  }
  return {draw,project}
 }
+
+// A single, continuously driven bench for the story campaign.
+export async function storyScene(canvas){
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+ const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+ const cpu=ext&&/SwiftShader|llvmpipe/.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+ let fence
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,5000)
+ const loader=new T.GLTFLoader()
+ await Promise.all(['deck','engine','gear','shops','foundry','reveil','pinions'].map(async n=>{
+  full[n]=await loader.loadAsync('./models/'+n+(n==='foundry'?'-low':'')+'.glb')
+ }))
+ finish(full)
+ const root=group(scene)
+ root.add(full.deck.scene)
+ const motor=animated(full.engine,root,-170,1,0)
+ const mount=(kind,x,z,source=full.reveil)=>{
+  const a=animated(source,root,x,1,z)
+  for(const child of a.node.children)child.visible=child.name.startsWith(kind)
+  shadow(root,x,z,115,115)
+  return a
+ }
+ const lever=mount('Switch',0,145)
+ mount('Lamp',0,-139)
+ const light=flare(root,0,54,-139,145,0xffac41)
+ const core=flare(root,0,51,-139,56,0xffe491)
+ const dyn=mount('cable',170,0,full.shops)
+ const charge=flare(root,170,80,0,80,0x52eeff)
+ const extra=[mount('Press',60,125),mount('hydro',-60,-118,full.shops),mount('Clock',-60,125),mount('cosmos',60,-118,full.shops)]
+ const fittings=group(root)
+ for(const x of [-120,120])for(const z of [-8,8])box(fittings,brass,x,7,z,73,6,5)
+ for(const x of [-60,60])for(const z of [-1,1]){
+  box(fittings,black,x,3,z*98,14,4,98)
+  box(fittings,pipe,x,5,z*98,6,3,98)
+  box(fittings,brass,x,6,z*122,24,4,24)
+ }
+ batch(fittings)
+ const wheels=[wheel(root,-60,0,'',0,false),wheel(root,60,0,'',0,true)]
+ const sector=wheels.map(({pivot},i)=>{
+  const g=group(pivot),m=metal(i?0x71eeff:0xffbe44)
+  for(let k=-2;k<=2;k++){
+   const a=k*.085
+   box(g,m,48*Math.cos(a),15,48*Math.sin(a),12,2,4.2).rotation.y=-a
+  }
+  flare(g,50,16,0,48,i?0x4cdfff:0xff9911,.6)
+  return g
+ })
+ const vapour=Array.from({length:10},()=>flare(root,0,0,0,30,0xcccccc))
+ const bots=Array.from({length:6},(_,i)=>cargo(root,'robot',0,0,0,1.35))
+ const socket=group(root)
+ let last=-1,gears,leverPosition=0,previousSize=''
+ return (s,ratio,t,w,h,zoom,angle,cy,scale)=>{
+  if(fence){
+   if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return
+   gl.deleteSync(fence);fence=null
+  }
+  const size=w+'-'+h
+  if(previousSize!==size){
+   renderer.setPixelRatio(Math.min(2,devicePixelRatio,1900/w))
+   renderer.setSize(w,h,false);previousSize=size
+  }
+  const u=scale*zoom
+  camera.left=-w/2/u;camera.right=w/2/u;camera.top=cy/u;camera.bottom=-(h-cy)/u
+  camera.position.set(875*Math.sin(angle),620,875*Math.cos(angle));camera.lookAt(0,0,0)
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  if(last!==ratio){
+   socket.traverse(o=>{if(o.isInstancedMesh)o.dispose()})
+   socket.clear();gears=gearbox(socket,{ratio});last=ratio
+  }
+  socket.visible=s.step>=2
+  motor.set(socket.visible?gears(s.turn):-s.turn)
+  leverPosition=s.step?leverPosition+(.998-leverPosition)*.18:0
+  lever.set(leverPosition)
+  const a=socket.visible?s.turn:0
+  wheels[0].set(a);wheels[1].set(.5-a)
+  sector[0].visible=sector[1].visible=s.step>=7
+  sector[0].rotation.y=-tau*a
+  sector[1].rotation.y=Math.PI-Math.PI/24+tau*(a+s.offset/6)
+  dyn.set(s.spin[0])
+  extra.forEach((v,i)=>{v.node.visible=s.step>=[4,5,6,11][i];v.set(s.spin[i+1])})
+  light.material.opacity=s.step>=3?.85+Math.sin(t*7)*.04:0
+  core.material.opacity=s.step>=3?1:0
+  charge.material.opacity=socket.visible&&s.on[0]?.55+.2*Math.sin(a*tau*2):0
+  vapour.forEach((o,i)=>{
+   const f=(t*.47+i/10)%1
+   o.position.set(-183+f*23+6*Math.sin(f*12+i),105+f*92,-17)
+   o.scale.setScalar(22+55*f)
+   o.material.opacity=s.step?.14*Math.sin(Math.PI*f):0
+  })
+  bots.forEach((bot,i)=>{
+   bot.visible=s.step>=8
+   bot.position.set((i<3?-1:1)*(83+(i%3)*31),5+Math.abs(Math.sin(t*5+i))*2,174)
+   bot.rotation.y=.35*Math.sin(t+i)
+  })
+  renderer.render(scene,camera)
+  if(cpu){fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}
+  return (x,y,z)=>{
+   const p=new T.Vector3(x,y,z).project(camera)
+   return [(1+p.x)*w/2,(1-p.y)*h/2]
+  }
+ }
+}
