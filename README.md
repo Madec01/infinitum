@@ -1,8 +1,14 @@
-# INFINITUM · La dernière mécanique 2.0
+# INFINITUM · La dernière mécanique 2.1
 
 [Jouer à la campagne](https://madec01.github.io/infinitum/) · [Ouvrir la Grande Forge](https://madec01.github.io/infinitum/forge.html)
 
-Une courte campagne de cinq chapitres sur un établi 3D. Tire le levier, monte les pignons et allume la lampe. Le journal conserve les indices et la vue Cité suit la remise en service des quartiers. Le rapport des pignons règle la vitesse et le couple. Débraye les branches inutiles dans Machines pour tenir le régime demandé. Les automates peuvent ensuite isoler les branches utiles depuis Pignons.
+Une campagne de neuf chapitres sur un établi 3D. Chaque machine arrive avec son propre objectif. Le moteur, les pignons et la dynamo s’apprennent séparément.
+
+Dans **Circuit**, touche deux bornes pour tirer un câble. Touche une borne connectée pour le retirer. Le tableau refuse les inversions. Les deux fils de charge alimentent la batterie de 1 200 J. L’éclairage demande un interrupteur fermé et consomme 2 W. Le poste de distribution dessert un quartier à la fois, jusqu’à 24 J par seconde si les conditions mécaniques sont réunies. Ces circuits guidés utilisent un modèle simplifié, sans simulation de tension ni de résistance.
+
+Au premier lancement après la V2.0, choisis de reprendre ta partie ou de découvrir le nouveau parcours. La sauvegarde 2.0 reste disponible dans Réglages sur le même navigateur.
+
+Le journal conserve les indices et la vue Cité suit la remise en service des quartiers. Le rapport des pignons règle la vitesse et le couple. Débraye les branches inutiles dans Machines pour tenir le régime demandé. Les automates peuvent ensuite isoler les branches utiles depuis Pignons.
 
 La partie V2 utilise une sauvegarde locale distincte. La simulation tourne pendant le jeu. Les trois versions sont disponibles hors connexion après la mise en cache initiale. La verrière et la cité sont un décor fixe créé avec ImageGen. Les machines sont des modèles Blender animés, avec des lumières et des effets superposés en temps réel. Régénère les accessoires de la campagne avec `blender -b -P models/reveil.py` sous Blender 4.3.
 

@@ -89,3 +89,31 @@ aside{display:grid;bottom:60px}
 .discs{display:flex;justify-content:center}
 .discs i{width:100px;height:100px;border:5px dotted #947245;border-radius:50%;background:conic-gradient(from 75deg,var(--gold) 30deg,#263033 30deg)}
 .discs i+i{background:conic-gradient(from 75deg,var(--blue) 30deg,#263033 30deg)}
+#readout,.selector,.cable{display:flex;align-items:center;justify-content:space-between}
+#readout{font-size:13px;border-block:1px solid #916e4366;padding:8px 0}
+#readout b{display:block;font-size:15px}
+#tip{font-size:14px;min-height:60px;margin:9px 0}
+.circuit{background:#0b1417;padding:8px 10px;margin:10px 0;border:1px solid #8e693e88;border-radius:5px}
+.circuit small{letter-spacing:.1em;color:#e3b777}
+.cable{--wire:#ff8556;position:relative}
+.cable.return{--wire:#62c5fb}
+.cable .pin{position:relative;display:flex;width:39%;margin:3px 0;font-size:13px;padding:4px 2px;color:#ffefcf;justify-content:center;text-align:center}
+.pin:after{content:'';position:absolute;right:-8px;width:13px;height:13px;border-radius:50%;border:2px solid #c99556;background:#141719;box-shadow:0 0 0 2px #0e1010}
+.pin:last-child:after{right:auto;left:-8px}
+.pin[aria-pressed=true]:after,.wired .pin:after{background:var(--wire)}
+.pin[aria-pressed=true]{border-color:white;box-shadow:0 0 9px var(--wire)}
+.cable svg{width:22%;height:28px;stroke:var(--wire);stroke-width:6;visibility:hidden}
+.cable.wired svg{visibility:visible}
+.cable path+path{display:none;stroke-dasharray:6 22;stroke:#fff;stroke-width:3;animation:current .85s infinite linear}
+.cable.live path+path{display:block}
+.return path+path{animation-direction:reverse}
+@keyframes current{to{stroke-dashoffset:-28}}
+.selector{gap:4px}
+.selector button{padding:3px;font-size:13px;justify-content:center}
+.selector .active{color:#181610;background:#edbd79}
+footer button:disabled{opacity:.55}
+@media(max-width:450px){dialog{padding:14px}.cable .pin{font-size:12px}.circuit{padding:6px}article button{font-size:14px}}
+.electrical summary{cursor:pointer;color:var(--gold);padding:10px 0}
+.illuminated #readout span:last-child b{color:#ffdc94;text-shadow:0 0 9px #f7a644}
+.electrical .primary{justify-content:center}
+.electrical #tip{min-height:0}
