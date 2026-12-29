@@ -243,3 +243,23 @@ header .brand small{color:#ffcb78;letter-spacing:.13em;text-transform:uppercase}
 .volume input{padding:0;accent-color:#e4b46c;touch-action:pan-y;margin:0}
 .volume output{color:var(--cyan);text-align:right;font-variant-numeric:tabular-nums}
 #track{display:block;color:var(--gold);margin:10px 0}
+
+/* Le guide occupe la place des chantiers sans déplacer le plateau. */
+#contracts:has(#coach:not([hidden])) :is(#jobs,.eyebrow){display:none}
+#coach,.memo{background:linear-gradient(115deg,#203739,#111d21);border:1px solid #977749;border-left:3px solid var(--gold);border-radius:7px;box-shadow:0 4px 16px #0007;padding:10px;font-size:14px}
+#coach strong{display:block;color:var(--gold);margin-bottom:3px}
+#coach button{margin-top:7px}
+#coach [data-act=guideSkip]{min-width:34px}
+.guide-focus{outline:2px solid #ffdc87;outline-offset:1px;filter:drop-shadow(0 0 5px #f7a54599)}
+.dawn{background:linear-gradient(transparent,#071016df),url(../models/cite.png) center 51%/cover;border-radius:6px;padding:clamp(38px,11vh,98px) 16px 10px;color:#ffe4ae;letter-spacing:1px;font:italic 22px Georgia}
+.chain,.chain div{display:flex;align-items:center;justify-content:space-evenly;color:var(--gold)}
+.chain div{flex-direction:column;font-size:13px}
+.chain img{width:64px;height:60px;object-fit:contain}
+article button.primary{background:linear-gradient(#ffda98,#cf924e);color:#171818;justify-content:center;margin-top:14px}
+article details{padding:10px 0;border-bottom:1px solid #ffffff25}
+article summary{cursor:pointer;color:var(--gold);padding:3px 0}
+@media(max-width:900px) and (orientation:portrait),(max-width:649px) and (orientation:portrait){
+ #coach{display:flex;gap:4px;align-items:center;padding:6px 5px 6px 9px;font-size:12px;line-height:1.24}
+ #coach div{flex:1}
+ #coach button{font-size:12px;padding:4px 7px;margin:0}
+}

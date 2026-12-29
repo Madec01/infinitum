@@ -45,6 +45,7 @@ with sync_playwright() as pw:
  def ready():
     t.wait_for_selector('#loading',state='hidden')
     t.wait_for_function('!!navigator.serviceWorker.controller')
+    if t.locator('[data-act="guideSkip"]:visible').count(): tap('guideSkip')
  def signal():
     t.wait_for_function('piano.currentTime>1 && signal().every(x=>x>.0001)')
     print(t.evaluate('[piano.currentSrc,piano.currentTime,signal(),streams.length]'),flush=True)

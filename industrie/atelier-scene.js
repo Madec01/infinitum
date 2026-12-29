@@ -293,6 +293,15 @@ export async function makeScene(canvas,overlay,thumbnails){
    }
   }
   if(!free&&!mode)paint(c,s,graph,ui,project,t,u)
+  if(!free&&ui.lesson?.target!=null){
+   const {target,from}=ui.lesson,point=project(target,6)
+   if(from!=null){
+    const start=project(from,6)
+    ring(start,21*u,"#87fff1",false,2)
+    c.save();c.strokeStyle="#ffdc90";c.lineWidth=3;c.setLineDash([6,4]);c.beginPath();c.moveTo(...start);c.lineTo(...point);c.stroke();c.restore()
+   }
+   ring(point,Math.max(14,24*u)+1.5*Math.sin(t*4),"#ffda80",false,3)
+  }
   if(!free&&ui.first&&selected==null&&!mode&&s.nodes[15]?.type==='engine'){
    // Compact leaders make the first machine identifiable on a narrow phone.
    for(const [id,title,dx,dy] of [[15,'Moteur',-10,52],[16,'Foreuse',18,-48]]){

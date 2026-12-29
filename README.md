@@ -1,8 +1,10 @@
-# INFINITUM · Industrie V3.5
+# INFINITUM · Industrie V3.6
 
 **[Ouvrir Industrie](https://madec01.github.io/infinitum/)**
 
 Après 147 ans de silence, ta première foreuse fait vibrer l’établi. L’enjeu est de transformer le minerai en machines et de choisir les quartiers à faire revivre.
+Le bouton **?** reprend la visite guidée ou ouvre le carnet. Le premier parcours va du démarrage du moteur à la réparation du pont puis au premier module. Le pont ouvre un second parcours facultatif pour éclairer la galerie avec une turbine, une dynamo et une lampe. Les découvertes et les préférences du guide sont enregistrées séparément des parties.
+
 
 - **Construire.** Glisse une miniature sur le plateau puis tire une liaison d’un moyeu à l’autre. Une pression sur la miniature permet la pose en série. Les étoiles de l’inventaire personnalisent la barre. Le moteur, les engrenages et les sorties se commandent directement. Le cadrage reste manuel.
 - **Produire.** Les convoyeurs alimentent la réserve commune à l’arrivée des colis. Touche les stocks pour connaître les recettes, les débits nets et les seuils protégés. La flèche ouvre les investissements. Un démontage rend l’équipement disponible. Le kit initial peut toujours être réutilisé.
@@ -18,6 +20,8 @@ Dans **Réglages → Musique et sons**, règle séparément le piano, les ambian
 ## Développement
 
 `npm test` lance les tests du jeu. `node scripts/endurance.js` joue trois architectures pendant trois heures simulées chacune, avec sauvegarde et reprise toutes les dix minutes. Le script contrôle le bilan de matières et d’électricité. `npm run build` assemble le site dans `dist`. Pour un essai local, exécuter `python3 -m http.server 8000 --directory dist` et ouvrir `http://localhost:8000/`.
+
+Après compilation, `python3 tests/guide.py` joue les deux parcours en portrait avec Chromium et Playwright. Une URL passée en argument permet de tester le site publié.
 
 Le code Industrie est isolé dans `industrie/`. Les modèles animés de production et le niveau de détail économique se régénèrent avec Blender via `models/industrie.py` puis `models/economy.py`. Le catalogue est rendu à partir des modèles chargés.
 

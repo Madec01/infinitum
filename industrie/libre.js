@@ -1,3 +1,4 @@
+import {lesson,notebook,catalog,book,destination} from './guide.js'
 import {updates} from './updates.js'
 import {lines,lineStatus} from './routes.js'
 import {name,panelAreas} from './areas.js'
@@ -54,6 +55,29 @@ try{
 }catch{state=starter();first=true}
 const undo=[],ui={layer:0,selected:null,mode:'',type:'',preview:null,dir:0}
 const camera=controls($('#bench'),tap,drag,release,valve,port)
+const {prefs,save:saveGuide,discover}=notebook()
+let tip=''
+function introduce(key){
+ const taught=prefs.electric?['turbine','shaft','dynamo','lamp','wire']:['engine','shaft','drill','press','assembly','furnace']
+ if(prefs.active&&taught.includes(key)){discover(key);return}
+ if(discover(key))tip=key
+}
+function refreshGuide(){
+ const box=$('#coach')
+ if(!tip&&!prefs.active&&report.overload)introduce('overload')
+ const step=ui.lesson=prefs.active?lesson(state,ui,prefs.electric):null
+ const msg=tip?{title:catalog[tip][0],text:catalog[tip][1]}:step
+ const key=JSON.stringify([tip,msg])
+ if(box.dataset.key!==key){
+  dirty=true;box.dataset.key=key;box.hidden=!msg
+  if(msg)box.innerHTML='<div><strong>'+(tip?'Découverte':msg.step+' / '+(prefs.electric?4:7))+' · '+msg.title+'</strong>'+msg.text+'</div>'+
+   (tip?btn('dismiss','Compris'):(msg.button?btn('coach',msg.button,'active'):'')+'<button aria-label="Suspendre le guide" data-act="guideSkip">×</button>')
+ }
+ const h=!tip&&step?.highlight
+ const next=h&&($('#rack [data-part="'+h+'"]')||$('[data-act="'+h+'"]'))
+ const prev=$('.guide-focus')
+ if(prev!==next){prev?.classList.remove('guide-focus');if(next)next.classList.add('guide-focus')}
+}
 function notice(msg){
  $('#notice').textContent=msg;$('#notice').hidden=false
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').hidden=true,2900)
@@ -81,6 +105,7 @@ function commit(candidate,id=null){
 function run(cmd,id=null){
  try{
   commit(edit(state,cmd),id)
+  if(['place','link'].includes(cmd.kind))introduce(cmd.type)
   const cue={place:'place',stamp:'place',move:'place',link:'link',unlink:'remove',remove:'remove',rotate:'rotate',valve:'stop',shift:'rotate',expand:'buy'}[cmd.kind]
   if(cue)sound(cue)
   return true
@@ -127,7 +152,7 @@ function confirm(){
  const p=ui.preview
  if(!p||p.error)return
  const {repeat,type,dir,plane}=ui
- if(run(p.command,p.id)&&repeat&&(remaining(state,type)>0||state.bins[cost(type)[0]]>=cost(type)[1])){choose(type);ui.dir=dir;ui.plane=plane}
+ if(run(p.command,p.id)&&repeat&&ui.lesson?.type!==type&&(remaining(state,type)>0||state.bins[cost(type)[0]]>=cost(type)[1])){choose(type);ui.dir=dir;ui.plane=plane}
 }
 // A horizontal drag over the red handwheel previews a valve setting.
 let adjusting=null
@@ -174,6 +199,7 @@ function tap(id){
   else{ui.socket=id;panel('stock')}
   return
  }
+ introduce(n.type)
  const direct=['engine','turbine','clutch','relay'].includes(n.type)
  if(direct){toggle(id)}
  else select(id===ui.selected?null:id)
@@ -259,6 +285,7 @@ function inspect(){
  set('#details',info)
 }
 function hud(){
+ refreshGuide()
  const s=state,r=report
  set('.brand small',(s.others.length?name(s.site):'Mes ateliers')+' ▾')
  const meter=(k,val,unit,warn)=>'<span>'+icon(k)+'<b class="'+(warn?'bad':'')+'">'+val+'</b><em>'+unit+'</em></span>'
@@ -279,7 +306,7 @@ function hud(){
  const built=t=>Object.values(s.nodes).some(n=>n.type===t)
  const guide=!built('furnace')?'Une fonderie transforme le minerai en lingots.':!built('press')?'La presse transforme les lingots en pièces.':!built('assembly')?'L’assemblage ouvre la fabrication de machines.':''
  const tip=ui.layer===1?'Arbres · tr/min · touche une pièce pour lire le couple et les pertes':ui.layer===2?'Courant · '+num(r.generated)+' W produits · '+num(r.used)+' W utiles · '+num(r.waste)+' W perdus':ui.layer===3?'Flux via le stock commun · unités/min · touche un arrêt pour en connaître la cause':r.overload?'Surcharge · '+name(r.fault.site)+' '+label(r.fault.id)+' · '+num(r.fault.wanted)+' / '+r.fault.cap+' W':r.auto?'Régulateur en service · livraisons automatiques':r.local.capacity?(s.others.length?'':guide)||'Production · '+Math.round(r.rate)+' pièces/min · '+num(r.water)+' m³/s · '+num(r.used)+' W utiles':'Atelier à l’arrêt · touche un socle pour construire'
- set('#hint',ui.mode||ui.selected!==null?'':intro||tip)
+ set('#hint',ui.mode||ui.selected!==null?'':ui.lesson?(prefs.electric?'Mission · éclairer la galerie':s.done[0]?'Prochaine étape · fabriquer un module':'Mission · réparer le pont · '+s.bins[2]+' / 6 pièces'):intro||tip)
  const all=s.earned.every(Boolean)
  const key=s.tier+':'+s.history.length+':'+s.city?.join()
  if($('#town').dataset.key!==key){
@@ -348,7 +375,23 @@ function panel(which){
  page=which
  const [k,v]=which.split(':'),s=state,id=ui.selected,n=s.nodes[id]
  let title,body
- if(k==='lines'){
+ if(k==='welcome'){
+  const advanced=s.done[0]&&s.gross[3]
+  title='La cité endormie'
+  body='<div class="dawn">147 ans de silence</div><p><b>Ton but est de rallumer le cœur de la cité.</b> Construis des machines, livre leurs produits et restaure cinq quartiers pour accéder au cœur.</p>'+
+   '<h3>'+(advanced?'Ton prochain défi':'Première mission · le pont')+'</h3>'+
+   (advanced?'<p>'+destination(s)+'</p>':'<p>'+(s.done[0]?destination(s):'Le pont est brisé. Livre 6 pièces pour le réparer et recevoir une turbine. Tu en as déjà '+s.bins[2]+' en réserve.')+'</p>'+
+   '<div class="chain">'+['drill','furnace','press'].map((t,i)=>'<div>'+picture(t)+['Minerai','Lingots','Pièces'][i]+'</div>').join(' → ')+'</div>')+
+   btn(advanced?'after':'guideStart',advanced?'Voir mes possibilités':'Me guider sur l’établi →','primary')+btn('guideSkip','Explorer librement')+
+   '<small>Le bouton ? permet de reprendre le guide à tout moment.</small>'
+ }else if(k==='after'){
+  title='À toi de choisir'
+  body='<p>'+destination(s)+'</p><h3>Électrifier les verrières</h3><p>Pose la turbine gagnée au pont et démarre-la. Relie-la par un axe à une dynamo. Tire un câble de la dynamo à une lampe pour éclairer la galerie.</p>'+
+   btn('guideLight','Me guider pour l’éclairage','primary')+'<h3>Automatiser l’atelier</h3><p>Programme une livraison quand une commande est prête.</p>'+btn('automation','Créer une règle')+btn('city','Explorer la cité')
+ }else if(k==='book'){
+  title='Carnet d’atelier'
+  body=btn('help','← Guide')+book()
+ }else if(k==='lines'){
   title='Lignes régionales'
   body=lines(s,btn)
  }else if(k==='areas'){
@@ -450,13 +493,17 @@ function panel(which){
    btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')
  }else if(k==='help'){
   title='Les clés de l’atelier'
-  body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche INFINITUM pour agrandir les ateliers et Cité pour explorer la carte. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+
+  body='<p>'+catalog.campaign[1]+'</p><div class="memo">'+destination(s)+'</div>'+
+   btn(prefs.active?'guideSkip':'guideStart',prefs.active?'Suspendre le guide':'Reprendre le guide','primary')+
+   (s.done[0]?btn('guideLight','Guide · éclairer la galerie'):'')+btn('book','Carnet · toutes les fiches')+btn('cards','Fiches automatiques · '+(prefs.cards?'oui':'non'))+btn('welcome','Revoir l’introduction')+
    '<h3>Sur le plateau</h3><p>Touche un trou pour poser une pièce. Valide son aperçu ou touche de nouveau le socle. Maintiens une pièce pour la déplacer. Modifier permet de la tourner, de couper une liaison ou de la démonter.</p>'+
    '<p>Touche un moteur, un interrupteur ou un embrayage pour le manœuvrer. Glisse sur la vanne rouge pour régler la vapeur. Relier tire un axe, une courroie, une chaîne ou un câble entre deux pièces. Les points rouges indiquent une difficulté. Sélectionne la pièce pour la diagnostiquer.</p>'+
    '<h3>Vitesse et force</h3><p>Deux roues voisines totalisant 60 dents au même étage s’engrènent. Monter change l’étage. Une roue double entraîne deux étages sur le même axe. La petite tourne plus vite. Une presse réclame du couple. Une pompe réclame de la vitesse et de la lumière. Une surcharge ralentit tout l’arbre.</p>'+
    '<h3>Électricité</h3><p>Un câble regroupe les deux fils. Les batteries stockent les surplus. Touche une lampe ou un treuil pour le rendre prioritaire. Les automates régulent la charge et livrent les commandes.</p>'+
    '<h3>Caméra et annulation</h3><p>Glisse pour tourner, pince pour zoomer puis glisse pour déplacer. L’œil masque les commandes. Annuler restaure tout l’atelier au moment de la modification précédente, production comprise.</p>'
  }
+ const topic=k==='estimate'?'tech-'+v:k==='district'?'district-'+v:k==='job'?'job-'+s.tier+'-'+v:k
+ if(discover(topic))body='<div class="memo">'+catalog[topic][1]+'</div>'+body
  $('article').innerHTML='<h2>'+title+'</h2>'+body
  if(k==='settings')updater.render()
  if(!dialog.open)dialog.showModal()
@@ -472,8 +519,25 @@ function act(a){
  if(a==='mute'&&dialog.open){muted=!muted;audio();persist();return panel('audio')}
  if(a==='update')return updater.manual()
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
+ if(k==='coach'&&ui.lesson?.action)return act(ui.lesson.action)
+ if(k==='dismiss'){tip='';return hud()}
+ if(k==='cards'){prefs.cards=!prefs.cards;tip='';saveGuide();return panel('help')}
+ if(k==='book'||k==='welcome')return panel(k)
+ if(['guideStart','guideLight','guideSkip','after'].includes(k)){
+  prefs.electric=k==='guideLight';prefs.active=prefs.electric||k==='guideStart';tip='';saveGuide()
+  if(prefs.active){reset();camera.home()}
+  dialog.close();hud()
+  if(k==='after')return panel(k)
+  return
+ }
+ if(k==='teach'){choose(v);return hud()}
+ if(k==='wake'){toggle(+v);return hud()}
+ if(k==='trace'){
+  const [from,to,type]=v.split(',')
+  reset();Object.assign(ui,{mode:'link',selected:+from,type});preview(+to);return hud()
+ }
  if(k==='gpu'){persist();localStorage.setItem('industrie-render',v);location.reload();return}
- if(k==='route'){run({kind:'route',id:+v});return panel('lines')}
+ if(k==='route'){if(run({kind:'route',id:+v})&&+v>=0)introduce('route-'+v);return panel('lines')}
  if(k==='lines'||k==='graphics'||k==='areas')return panel(k)
  if(k==='visit'||k==='expand'||k==='cloneArea'){
   const cmd=k==='visit'?{kind:k,id:+v}:{kind:'expand',copy:k==='cloneArea'}
@@ -505,6 +569,7 @@ function act(a){
  if(k==='plane'){ui.plane=ui.plane?0:1;ui.fits=null;if(ui.preview)preview(ui.preview.id);hud();return}
  if(k==='shift')return panel(k)
  if(k==='layer'){
+  introduce('layer')
   ui.layer=(ui.layer+1)%4
   $('[data-act=layer]').textContent=layers[ui.layer];dirty=true;hud();return
  }
@@ -653,6 +718,7 @@ function frame(t){
 ready();audio();hud()
 makeScene($('#bench'),$('#glass'),thumbs=>{images(thumbs);drawRack(state)}).then(render=>{
  draw=render;$('#loading').hidden=true;last=performance.now()
+ if(!prefs.started){prefs.started=true;saveGuide();panel('welcome')}
  if(state.returned){notice('Reprise · '+state.returned+' s simulées');delete state.returned}
  requestAnimationFrame(frame)
 }).catch(e=>{console.error(e);$('#loading').innerHTML='Vérifie WebGL 2 ou recharge la page. <a href="./">Campagne</a>'})
