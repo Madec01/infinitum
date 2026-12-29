@@ -60,7 +60,7 @@ function ready(){
  dirty=true
 }
 function reset(){
- Object.assign(ui,{repeat:false,fits:null,plan:null,selected:null,mode:'',type:'',preview:null,dir:0,replace:false})
+ Object.assign(ui,{repeat:false,plane:0,fits:null,plan:null,selected:null,mode:'',type:'',preview:null,dir:0,replace:false})
  dirty=true
 }
 function commit(candidate,id=null){
@@ -85,7 +85,7 @@ function select(id){
 }
 function preview(id){
  const {mode,selected,type,replace,dir}=ui
- const command=mode==='stamp'?{kind:'stamp',plan:ui.plan,id}:mode==='link'?{kind:'link',id:selected,to:id,type}:mode==='move'?{kind:'move',id:selected,to:id,dir}:{kind:'place',id,type,replace,dir}
+ const command=mode==='stamp'?{kind:'stamp',plan:ui.plan,id}:mode==='link'?{kind:'link',id:selected,to:id,type}:mode==='move'?{kind:'move',id:selected,to:id,dir}:{kind:'place',id,type,replace,dir,plane:ui.plane}
  const p={id,command}
  if(mode==='link')p.link={a:selected,b:id,type}
  try{
@@ -111,8 +111,8 @@ function preview(id){
 function confirm(){
  const p=ui.preview
  if(!p||p.error)return
- const {repeat,type,dir}=ui
- if(run(p.command,p.id)&&repeat&&remaining(state,type)>0){choose(type);ui.dir=dir}
+ const {repeat,type,dir,plane}=ui
+ if(run(p.command,p.id)&&repeat&&remaining(state,type)>0){choose(type);ui.dir=dir;ui.plane=plane}
 }
 // A horizontal drag over the red handwheel previews a valve setting.
 let adjusting=null
@@ -198,7 +198,7 @@ function inspect(){
  if(mode==='place'&&!ui.fits){
   ui.fits=Array.from({length:42},(_,id)=>{
    try{
-    const v=edit(state,{kind:'place',id,type,dir:ui.dir})
+    const v=edit(state,{kind:'place',id,type,dir:ui.dir,plane:ui.plane})
     return compile(v).edges.some(e=>e.type==='mesh'&&(e.a===id||e.b===id))?2:1
    }catch{return 0}
   })
@@ -214,7 +214,8 @@ function inspect(){
   info=p?.error?'<span class="bad">'+p.error+'</span>':p?.message||(p?(p.link?'Trajet libre · '+label(p.link.a)+' → '+label(p.link.b):'Socle libre · orientation '+['est','sud','ouest','nord'][ui.dir]):'')||(
    mode==='link'?(id===null?'Touche le départ, puis la destination.':label(id)+' → touche la destination. ')+item.hint:
     mode==='stamp'?'Choisis le coin supérieur gauche du plan.':mode==='move'?'Les liaisons manuelles seront détachées.':'Touche un socle. '+item.hint)
-  if(mode!=='link'&&mode!=='stamp')actions+=btn('orient','Pivoter')
+  if(mode==='place'&&item.teeth&&!item.upper)actions+=btn('plane',ui.plane?'En haut':'En bas')
+  else if(mode!=='link'&&mode!=='stamp')actions+=btn('orient','Pivoter')
   if(mode==='place'&&!ui.replace)actions+=btn('repeat',ui.repeat?'En série ✓':'En série',ui.repeat?'active':'')
   actions+=btn('confirm',mode==='link'?'Relier':ui.replace?'Remplacer':'Poser','brass',!p||!!p.error)
  }else{
@@ -222,6 +223,8 @@ function inspect(){
   info=describe(n)
   if(ui.layer===1&&!parts[n.type].only)info+=' · pertes '+Math.round(100*n.loss)+' %'
   if(ui.layer===3&&recipe[n.type]){const i=recipe[n.type][0];info+=' · '+materials[i]+' '+state.bins[i]+'/'+limit(state,i)}
+  if(parts[n.type].teeth&&!parts[n.type].upper)actions+=btn('lift',n.plane?'Descendre':'Monter')
+  if(n.type==='gearbox')actions+=btn('shift','Rapport ×'+(n.ratio||1))
   if(n.type==='engine')actions+=btn('valve','Vanne · '+n.speed)
   if(['clutch','relay','turbine','engine'].includes(n.type)||parts[n.type].load||parts[n.type].watts)actions+=btn('toggle',n.on?'Couper':'Activer')
   if(parts[n.type].watts)actions+=btn('priority',n.priority?'Prioritaire':'Priorité',n.priority?'active':'')
@@ -280,7 +283,7 @@ function tiles(data,act,filter=()=>true){
  return '<div class="tiles">'+Object.entries(data).filter(([t,d])=>filter(t,d)).map(([t,d])=>{
   const count=remaining(state,t)
   const [index,qty]=cost(t),locked=d.unlock!=null&&!state.done[d.unlock]
-  return '<div class="tile">'+btn(act+':'+t,picture(t)+'<span>'+d.name+'<em>'+(d.source?d.source+' W':d.load?d.load+' W à 30 tr/min':d.teeth?'Contact '+(60-d.teeth):d.watts?d.watts+' W':d.hint.split('.')[0])+'</em></span><i>'+(locked?'Verrouillé':count?count+' en stock':qty+' '+materials[index].toLowerCase())+'</i>','',locked)+btn('star:'+t,favorite(t)?'★':'☆')+'</div>'
+  return '<div class="tile">'+btn(act+':'+t,picture(t)+'<span>'+d.name+'<em>'+(d.source?d.source+' W':d.load?d.load+' W à 30 tr/min':d.upper?'Bas '+d.teeth+' · haut '+d.upper:d.teeth?'Contact '+(60-d.teeth):d.watts?d.watts+' W':d.hint.split('.')[0])+'</em></span><i>'+(locked?'Verrouillé':count?count+' en stock':qty+' '+materials[index].toLowerCase())+'</i>','',locked)+btn('star:'+t,favorite(t)?'★':'☆')+'</div>'
  }).join('')+'</div>'
 }
 function refreshPanel(){
@@ -343,6 +346,13 @@ function panel(which){
   body='<p>'+parts[n.type].hint+'</p>'+btn('zoom','Cadrer cette pièce')+btn('group','Copier le réseau')+btn('move','Déplacer')+btn('rotate','Pivoter de 90°')+btn('replace','Remplacer · garder les liens compatibles')+btn('remove','Démonter','bad')+
    '<h3>Liaisons</h3>'+s.edges.map(({a,b,type},i)=>a===id||b===id?btn('cut:'+i,links[type].name+' · '+label(a===id?b:a)+'<em>Retirer</em>'):'').join('')+
    '<p>Pour désengrener deux roues, déplace l’une des deux.</p>'
+ }else if(k==='shift'){
+  title='Boîte de vitesses'
+  const a=forecast(s)
+  body='<p>Le rapport multiplie la vitesse en aval. Accélérer réduit le couple disponible.</p>'+[.5,1,1.5,2].map(ratio=>{
+   const b=forecast(edit(s,{kind:'shift',ratio,id}))
+   return btn('ratio:'+ratio,'× '+ratio+'<em>'+delta(a,b)+'</em>',ratio===(n.ratio||1)?'active':'')
+  }).join('')
  }else if(k==='valve'){
   title='Vanne de vapeur'
   body='<p>Augmenter le régime réduit le couple disponible. Fais glisser la roue rouge horizontalement ou choisis un cran.</p>'+
@@ -374,7 +384,7 @@ function panel(which){
   body='<p>Après 147 ans de silence, trois quartiers réclament ton aide. Touche leur nom pour lire chaque commande. Livre dans l’ordre que tu veux.</p>'+
    '<h3>Sur le plateau</h3><p>Touche un trou pour poser une pièce. Valide son aperçu ou touche de nouveau le socle. Maintiens une pièce pour la déplacer. Modifier permet de la tourner, de couper une liaison ou de la démonter.</p>'+
    '<p>Touche un moteur, un interrupteur ou un embrayage pour le manœuvrer. Glisse sur la vanne rouge pour régler la vapeur. Relier tire un axe, une courroie, une chaîne ou un câble entre deux pièces. Les points rouges indiquent une difficulté. Sélectionne la pièce pour la diagnostiquer.</p>'+
-   '<h3>Vitesse et force</h3><p>Deux roues voisines totalisant 60 dents s’engrènent. La petite tourne plus vite. Une presse réclame du couple. Une pompe réclame de la vitesse et de la lumière. Une surcharge ralentit tout l’arbre.</p>'+
+   '<h3>Vitesse et force</h3><p>Deux roues voisines totalisant 60 dents au même étage s’engrènent. Monter change l’étage. Une roue double entraîne deux étages sur le même axe. La petite tourne plus vite. Une presse réclame du couple. Une pompe réclame de la vitesse et de la lumière. Une surcharge ralentit tout l’arbre.</p>'+
    '<h3>Électricité</h3><p>Un câble regroupe les deux fils. Les batteries stockent les surplus. Touche une lampe ou un treuil pour le rendre prioritaire. Les automates régulent la charge et livrent les commandes.</p>'+
    '<h3>Caméra et annulation</h3><p>Glisse pour tourner, pince pour zoomer puis glisse pour déplacer. L’œil masque les commandes. Annuler restaure tout l’atelier au moment de la modification précédente, production comprise.</p>'
  }
@@ -385,6 +395,8 @@ function panel(which){
 }
 function act(a){
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
+ if(k==='plane'){ui.plane=ui.plane?0:1;ui.fits=null;if(ui.preview)preview(ui.preview.id);hud();return}
+ if(k==='shift')return panel(k)
  if(k==='layer'){
   ui.layer=(ui.layer+1)%4
   $('[data-act=layer]').textContent=layers[ui.layer];dirty=true;hud();return
@@ -431,6 +443,8 @@ function act(a){
   const p=plan(state,[...group]);reset();ui.plan=p;ui.mode='stamp'
  }
  else if(k==='move'){ui.mode='move';ui.dir=n.dir}
+ else if(k==='lift')run({kind:'lift',id},id)
+ else if(k==='ratio')run({kind:'shift',id,ratio:+v},id)
  else if(k==='rotate')run({kind:'rotate',id},id)
  else if(k==='remove')run({kind:'remove',id})
  else if(k==='cut')run({kind:'unlink',index:+v},id)

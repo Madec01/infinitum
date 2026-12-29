@@ -80,9 +80,28 @@ export async function makeScene(canvas,overlay,thumbnails){
   if(teeth){
    model(body,'modules','base')
    const gear=assets.pinions.scene.getObjectByName('P'+teeth).clone()
-   gear.position.set(0,10,0)
+   gear.position.set(0,n.plane?26:10,0)
    body.add(gear)
-   return v=>gear.rotation.y=-tau*v.turn
+      const upper=parts[kind].upper
+   const second=upper?assets.pinions.scene.getObjectByName('P'+upper).clone():null
+   if(second){second.position.set(0,26,0);body.add(second)}
+   if(n.plane||upper)mesh(body,bright,0,17,0,4,26,4,cylinder)
+   return v=>{gear.rotation.y=-tau*v.turn;if(second)second.rotation.y=gear.rotation.y}
+  }
+  if(['gearbox','governor'].includes(kind)){
+   model(body,'modules','base')
+   mesh(body,dark,0,11,0,39,16,30)
+   for(const a of [-1,1]){
+    mesh(body,bronze,a*19,11,0,5,21,32)
+    mesh(body,silver,a*23,10,0,8,7,9)
+   }
+   const rotors=[-1,1].map(a=>{
+    const gear=assets.pinions.scene.getObjectByName('P20').clone()
+    gear.position.set(a*9,19,0);gear.scale.setScalar(.5);body.add(gear)
+    return gear
+   })
+   const lever=mesh(body,kind==='governor'?bright:red,0,18,14,4,22,4)
+   return v=>{rotors[0].rotation.y=v.turn*tau;rotors[1].rotation.y=.157-v.turn*tau;lever.rotation.z=(v.ratio||1)-1}
   }
   const specs={drill:['industrie','drill',.47],furnace:['industrie','Smelter',.42],assembly:['industrie','lab',.5],engine:['engine','',.43],turbine:['shops','grove',.5],dynamo:['shops','cable',.5],
    pump:['shops','hydro',.5],press:['reveil','Press',.52],lamp:['reveil','Lamp',.54]}
@@ -134,7 +153,7 @@ export async function makeScene(canvas,overlay,thumbnails){
  gl.setSize(100,100,false)
  camera.position.set(33,115,128);camera.lookAt(0,16,0)
  for(const [type,def] of Object.entries(parts)){
-  const r=def.teeth?def.teeth*.9+4:type==='engine'?40:31
+  const r=def.teeth?Math.max(def.teeth,def.upper||0)*.9+4:type==='engine'?40:31
   camera.left=-r;camera.right=r;camera.top=r;camera.bottom=-r
   camera.updateProjectionMatrix()
   piece(catalogue,17,{type,dir:0})
@@ -153,13 +172,13 @@ export async function makeScene(canvas,overlay,thumbnails){
    if(ctx.clientWaitSync(fence,0,0)===ctx.TIMEOUT_EXPIRED)return false
    ctx.deleteSync(fence);fence=null
   }
-  const shape=JSON.stringify(s.levels)+graph.ids.map(i=>i+s.nodes[i].type+':'+s.nodes[i].dir).join('/')+graph.edges.map(e=>e.a+e.type+e.b).join()
+  const shape=JSON.stringify(s.levels)+graph.ids.map(i=>i+s.nodes[i].type+':'+s.nodes[i].dir+':'+(s.nodes[i].plane||0)).join('/')+graph.edges.map(e=>e.a+e.type+e.b).join()
   if(lastShape!==shape){
    lastShape=shape;empty(fixed)
    units=graph.ids.map(i=>[i,piece(fixed,i,s.nodes[i],s.levels)])
    shafts=graph.edges.filter(e=>!['wire','mesh'].includes(e.type)).map(e=>[e.a,transmission(fixed,e)])
   }
-  const key=preview?.pieces?JSON.stringify(preview.pieces):preview?.piece?preview.id+preview.piece.type+preview.piece.dir:''
+  const key=preview?.pieces?JSON.stringify(preview.pieces):preview?.piece?preview.id+preview.piece.type+preview.piece.dir+preview.piece.plane:''
   if(key!==ghostKey){
    ghostKey=key;empty(ghost)
    if(preview?.pieces)for(const [id,n] of preview.pieces)piece(ghost,id,n)

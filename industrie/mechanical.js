@@ -1,4 +1,4 @@
-import {parts,capacity,links,distance,label,x,y,supply} from './parts.js'
+import {parts,teethAt,capacity,links,distance,label,x,y,supply} from './parts.js'
 
 const mechanical=e=>e.type!=='wire'
 const joins=(a,b)=>a.a===b.a||a.a===b.b||a.b===b.a||a.b===b.b
@@ -25,9 +25,11 @@ export function topology(s){
   if(!(i>=0&&i<42&&Number.isInteger(i))||!def(i))throw Error('Emplacement inconnu')
   check(nodes[i].type);group[i]=i
   for(const j of ids)if(i<j&&def(i).teeth&&def(j).teeth&&distance(i,j)===1){
-   const sum=def(i).teeth+def(j).teeth
-   if(sum>60)throw Error('Dents en collision · '+label(i)+' et '+label(j))
-   if(sum===60)edges.push({a:i,b:j,type:'mesh'})
+   for(const level of [0,1]){
+    const sum=teethAt(nodes[i],level)+teethAt(nodes[j],level)
+    if(sum>60)throw Error('Collision '+(level?'en haut':'en bas')+' · '+label(i)+' et '+label(j))
+    if(sum===60)edges.push({a:i,b:j,type:'mesh',level})
+   }
   }
  }
  const seen=new Set(),paths=[]
@@ -45,10 +47,10 @@ export function topology(s){
   if(def(a).only||def(b).only)throw Error('Cette pièce reçoit uniquement des câbles.')
   if(type!=='mesh'){
    if(distance(a,b)>links[type].reach)throw Error(type==='shaft'?'L’axe exige deux cases voisines en ligne.':'Portée dépassée · '+links[type].reach+' cases')
-   for(const [i,j] of [[a,b],[b,a]])if(['clutch','reverse'].includes(nodes[i].type)){
+   for(const [i,j] of [[a,b],[b,a]])if(['clutch','reverse','gearbox','governor'].includes(nodes[i].type)){
     if(nodes[i].dir%2?x(i)!==x(j):y(i)!==y(j))throw Error('Tourne la transmission en '+label(i)+' pour aligner ses ports.')
    }
-   for(const i of ids)if(i!==a&&i!==b&&segment(a,b,i)<(def(i).teeth?def(i).teeth/60+.12:.47))throw Error('Passage bloqué en '+label(i))
+   for(const i of ids)if(i!==a&&i!==b&&segment(a,b,i)<(def(i).teeth?Math.max(def(i).upper||0,def(i).teeth)/60+.12:.47))throw Error('Passage bloqué en '+label(i))
    if(paths.some(p=>!joins(e,p)&&crosses(e,p)))throw Error('Deux transmissions se croisent au même niveau.')
    paths.push(e)
   }
@@ -62,14 +64,16 @@ export function topology(s){
  for(const e of edges.filter(mechanical)){
   if([e.a,e.b].some(i=>nodes[i].type==='clutch'&&!nodes[i].on))continue
   for(const [a,b] of [[e.a,e.b],[e.b,e.a]]){
-   const ratio=e.type==='mesh'?-def(a).teeth/def(b).teeth:nodes[a].type==='reverse'?-1:1
-   adj[a].push({id:b,ratio,eff:1-(1-(e.type==='mesh'?.97:links[e.type].eff))*.8**(s.levels.bearings||0)})
+   const ratio=e.type==='mesh'?-teethAt(nodes[a],e.level)/teethAt(nodes[b],e.level):nodes[a].type==='reverse'?-1:nodes[a].type==='gearbox'?nodes[a].ratio||1:1
+   adj[a].push({id:b,ratio,eff:(['gearbox','governor'].includes(nodes[a].type)?.95:1)*(1-(1-(e.type==='mesh'?.97:links[e.type].eff))*.8**(s.levels.bearings||0))})
   }
  }
  const trees=sources.map(root=>{
   const tree=[{id:root,ratio:1,eff:1}]
-  for(const v of tree)for(const e of adj[v.id])if(e.id!==v.parent)
-   tree.push({id:e.id,parent:v.id,ratio:v.ratio*e.ratio,eff:v.eff*e.eff})
+  for(const v of tree)for(const e of adj[v.id])if(e.id!==v.parent){
+   const ratio=nodes[v.id].type==='governor'?Math.min(2,Math.max(.5,36/Math.abs(nodes[root].speed*v.ratio))):e.ratio
+   tree.push({id:e.id,parent:v.id,ratio:v.ratio*ratio,eff:v.eff*e.eff})
+  }
   return tree
  })
  return {ids,edges,trees}
@@ -142,8 +146,8 @@ export function drive(s,graph,regulated,dt){
   for(const e of graph.edges)if(e.type==='mesh'&&(i===e.a||i===e.b)){
    const j=i===e.a?e.b:e.a
    if(phased.has(j))continue
-   const a=nodes[i],b=nodes[j],n=parts[b.type].teeth
-   b.turn=(Math.round(b.turn*n+a.turn*parts[a.type].teeth-.5)+.5-a.turn*parts[a.type].teeth)/n
+   const a=nodes[i],b=nodes[j],n=teethAt(b,e.level)
+   b.turn=(Math.round(b.turn*n+a.turn*teethAt(a,e.level)-.5)+.5-a.turn*teethAt(a,e.level))/n
    phase(j)
   }
  }

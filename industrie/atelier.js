@@ -27,7 +27,7 @@ export function edit(s,cmd){
  if(kind==='stamp')stamp(v,cmd.plan,id)
  else if(kind==='place'){
   if(n&&!cmd.replace)throw Error('Socle occupé · touche une case libre.')
-  v.nodes[id]=node(type);v.nodes[id].dir=cmd.dir||0
+  v.nodes[id]=node(type);v.nodes[id].dir=cmd.dir||0;v.nodes[id].plane=cmd.plane||0
   acquire(v)
   if(n){
    const links=v.edges.filter(e=>e.a===id||e.b===id)
@@ -43,6 +43,8 @@ export function edit(s,cmd){
  }else if(kind==='remove')cut(id)
  else if(kind==='link')v.edges.push({a:id,b:to,type})
  else if(kind==='unlink')v.edges.splice(cmd.index,1)
+ else if(kind==='lift')n.plane=n.plane?0:1
+ else if(kind==='shift'&&n.type==='gearbox'&&[.5,1,1.5,2].includes(cmd.ratio))n.ratio=cmd.ratio
  else if(kind==='rotate')n.dir=(n.dir+1)%4
  else if(kind==='toggle')n.on=!n.on
  else if(kind==='priority')n.priority=!n.priority

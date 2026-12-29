@@ -57,3 +57,34 @@ test('forecasts see overload and leave the ledger untouched',()=>{
  assert.match(delta(forecast(s),forecast(b),18),/surcharge/)
  assert.deepEqual(s,snapshot)
 })
+test('two levels mesh independently and deliver two successive speed changes',()=>{
+ let s=starter()
+ s.bins[3]=3
+ for(const [id,type,plane] of [[17,'g40'],[18,'compound'],[19,'g20',1]])s=edit(s,{kind:'place',id,type,plane})
+ s=edit(s,{kind:'link',id:16,to:17,type:'shaft'})
+ s.nodes[15].on=true;advance(s,5)
+ assert.equal(Math.round(s.nodes[19].rpm),120)
+ assert.equal(Math.round(s.nodes[18].rpm),-60)
+ assert(s.nodes[19].torque<s.nodes[17].torque)
+ assert.throws(()=>edit(s,{kind:'place',id:25,type:'g40',plane:1}),/Collision/)
+ const p=plan(s)
+ assert.equal(p.cells.at(-1).plane,1)
+})
+test('gearbox, regulated output, open clutch, loop and dismantling',()=>{
+ let s=starter()
+ s.bins[3]=6
+ for(const [id,type] of [[17,'gearbox'],[18,'governor'],[19,'clutch'],[20,'pump']]){
+  s=edit(s,{kind:'place',id,type})
+  s=edit(s,{kind:'link',id:id-1,to:id,type:'shaft'})
+ }
+ s=edit(s,{kind:'shift',id:17,ratio:1.5})
+ s.nodes[15].on=true
+ advance(s,8)
+ assert.equal(Math.round(s.nodes[18].rpm),45)
+ assert.equal(Math.round(s.nodes[20].rpm),36)
+ assert.throws(()=>edit(s,{kind:'link',id:15,to:16,type:'belt'}))
+ s=edit(s,{kind:'toggle',id:19})
+ advance(s,1);assert.equal(s.nodes[20].rpm,0)
+ s=edit(s,{kind:'remove',id:17});advance(s,1)
+ assert.equal(s.nodes[18].rpm,0)
+})

@@ -10,6 +10,10 @@ export const parts={
  engine:{cost:[3,3],name:'Moteur à vapeur',stock:1,source:42,hint:'Vanne réglable de 20 à 60 tr/min. La pression disponible se partage entre les branches.'},
  turbine:{name:'Turbine',stock:1,source:28,unlock:0,hint:'Source indépendante de 28 W à 48 tr/min. Une seule source par arbre.'},
  ...Object.fromEntries([20,24,30,36,40].map(n=>['g'+n,{name:'Roue · '+n+' dents',stock:4,teeth:n,hint:'Contact automatique avec une roue de '+(60-n)+' dents voisine. La petite tourne plus vite, la grande force davantage.'}])),
+ compound:{name:'Double 20 / 40',stock:0,teeth:20,upper:40,cost:[3,1],hint:'20 dents en bas, 40 en haut. Les roues du même étage engrènent à 60 dents.'},
+ reducer:{name:'Double 40 / 20',stock:0,teeth:40,upper:20,cost:[3,1],hint:'40 dents en bas, 20 en haut. Les deux couronnes tournent ensemble.'},
+ gearbox:{name:'Boîte de vitesses',stock:0,cost:[3,3],hint:'Deux ports alignés. De ×0,5 à ×2 à la sortie, avec 5 % de pertes.'},
+ governor:{name:'Régulateur mécanique',stock:0,cost:[3,3],hint:'Adapte le rapport à la vanne pour viser 36 tr/min en sortie. Limité entre ×0,5 et ×2.'},
  clutch:{name:'Embrayage',stock:4,hint:'En ligne entre deux arbres. Ouvre la transmission sans démonter la branche.'},
  reverse:{name:'Inverseur',stock:2,hint:'Inverse le sens de rotation entre deux ports opposés.'},
  wheel:{name:'Volant',stock:2,hint:'Ajoute de l’inertie. L’arbre démarre plus lentement et continue sa course après la coupure.'},
@@ -43,3 +47,8 @@ export const orders=[
 export const capacity=(s,n)=>(parts[n.type].source||0)+(n.type==='engine'?(s.upgrade||0)*12:0)
 export const upgradeCost=s=>4*(1+(s.upgrade||0))
 export const challenges=['Utiliser six pièces au maximum.','Maintenir un seul moteur en marche.','Dissiper au maximum 10 % de la production électrique.']
+
+export function teethAt(n,level){
+ const p=parts[n.type]
+ return p.upper?(level?p.upper:p.teeth):(n.plane||0)===level?p.teeth:0
+}
