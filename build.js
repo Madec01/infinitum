@@ -6,6 +6,8 @@ files.push('models/pinions.glb','pinions.js')
 mkdirSync('dist',{recursive:true})
 for(const name of ['models','vendor'])mkdirSync('dist/'+name,{recursive:true})
 files.push('camera.js','board.js','forge.html','story.js','veille.js','veille.css','veille.mp3','models/cite.png','models/reveil.glb')
+files.push(...'libre.html libre.webmanifest libre.js libre.css parts.js mechanical.js electric.js atelier.js atelier-save.js atelier-scene.js inputs.js'.split(' '))
+files.push(...['engine','reveil','table','shops','modules'].map(n=>'models/'+n+'-mobile.glb'))
 const hash=createHash('sha256')
 for(const f of files){copyFileSync(f,'dist/'+f);hash.update(readFileSync(f))}
 const sw=readFileSync('worker.template','utf8')

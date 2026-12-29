@@ -139,3 +139,8 @@ aside [aria-pressed=true]{color:#ffe8b7;border-color:var(--gold)}
 .magnified footer button:not(#go){background:linear-gradient(#21262a,#0c1012)}
 #bench{cursor:grab}
 #bench:active{cursor:grabbing}
+.libre{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:3px 11px;text-align:center;background:#142326ed;color:var(--gold);border:1px solid var(--rim);border-radius:7px;text-decoration:none;font-size:14px;font-weight:600;line-height:1.15}
+.libre b{color:var(--blue)}
+@media(max-width:500px){.libre{display:block;width:75px;padding:5px 0;font-size:12px}.libre b{display:block;margin-top:3px}.tools{gap:4px}.brand{letter-spacing:.05em}}
+@media(max-width:360px){.brand svg{display:none}.brand{font-size:15px}}
+@media(max-height:540px){.libre{width:53px;font-size:11px;padding:2px}.libre b{display:none}}

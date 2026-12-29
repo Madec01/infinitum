@@ -1,3 +1,36 @@
+# INFINITUM · Atelier libre V3
+
+[Jouer à l’atelier libre](https://madec01.github.io/infinitum/libre.html) · [Campagne V2.2](https://madec01.github.io/infinitum/) · [Grande Forge V1.2](https://madec01.github.io/infinitum/forge.html) · [Classique](https://madec01.github.io/infinitum/classique.html)
+
+La cité s’est tue il y a 147 ans. Ton établi de 42 socles dessert trois chantiers simultanés. Choisis leur ordre de restauration. Deux séries de commandes supplémentaires réutilisent ensuite le même atelier. L’atelier libre est un prototype distinct. Son installation, ses sauvegardes et ses trois variantes sont indépendantes de la campagne.
+
+### Construire
+
+- Touche le nom d’un chantier pour lire sa commande ou livrer son stock. Le bilan permet de passer à la série suivante.
+- Touche un socle vide pour essayer une pièce. Valide ou touche le même socle une seconde fois. Une pression longue permet de déplacer une machine. Dans **Modifier**, tu peux la remplacer, la pivoter ou la démonter. Déplacer ou démonter une pièce libère ses liaisons manuelles.
+- Touche un moteur pour manœuvrer la vanne ou glisse horizontalement sur la roue rouge pour ajuster le régime. Touche un embrayage ou un interrupteur pour l’ouvrir ou le fermer. Le bouton central commande toutes les sources.
+- Choisis **Relier**, une liaison et deux pièces. Les axes et courroies visibles se terminent dans les moyeux. Les câbles représentent chacun un aller et un retour. Leurs pointillés montrent la circulation du courant. Une lampe ou un treuil peut recevoir la priorité.
+- Pince ou utilise la molette pour zoomer. Glisse pour tourner en vue d’ensemble et déplacer en gros plan. Le viseur recentre. L’œil permet d’observer la machine seule.
+- **Annuler** restaure le montage et sa production au moment de la modification précédente, sur 35 opérations par session. Les variantes des réglages conservent le montage et les stocks entre les sessions.
+
+### Modèle du prototype
+
+Les roues en contact ont un module de 1,8 et un entraxe de 54. Deux roues voisines totalisant 60 dents s’engrènent automatiquement. Les autres transmissions fonctionnent à rapport unitaire. Les branches mécaniques doivent former des arbres sans croisement avec une seule source par arbre. La vanne donne un régime à vide. Les pertes, les charges et le rapport de transmission déterminent le régime sous charge. Le couple affiché est le couple disponible au régime demandé après les autres branches. Le volant utilise le surplus de puissance pour alimenter sa réserve d’inertie.
+
+Chaque îlot électrique produit, alimente les consommateurs prioritaires puis charge les réserves. Les batteries compensent un déficit dans la limite de leur capacité et de leur puissance. Sans régulateur, une dynamo continue à travailler lorsque la batterie est pleine. Le régulateur réduit son effort avec deux seuils de charge et déclenche les livraisons automatiques. Le modèle ne simule ni tension ni résistance. La sortie des presses rejoint un convoyeur commun par une goulotte sous le plateau. L’atelier simule la production lorsque la page est active. Aucun gain hors connexion pendant la fermeture du jeu.
+
+La restauration visible comprend les éclairages, les fumées et le retour du dirigeable. La cité complète et une campagne V3 restent en dehors de ce prototype.
+
+### Développement
+
+- `npm test` exécute les tests Node, dont les architectures alternatives et le scénario autonome sur quinze minutes simulées.
+- `npm run build` construit le dossier statique et le cache hors connexion. Servir ce dossier en HTTPS ou en local, par exemple avec `python -m http.server 8080 -d dist`, puis ouvrir `/libre.html`.
+- Avec Chromium et Playwright Python disponibles, lancer `python tests/libre.py http://localhost:8080/libre.html` pour vérifier dans un profil isolé le manifeste, les gestes tactiles, les collisions et la reprise hors ligne. Un second argument permet de choisir un dossier existant pour les captures. Ce test utilise une émulation de téléphone.
+- Les données sont dans `parts.js`. Les réseaux sont dans `mechanical.js` et `electric.js`. La production et les modifications sont dans `atelier.js`. La persistance, la 3D, les entrées et l’interface sont dans `atelier-save.js`, `atelier-scene.js`, `inputs.js` et `libre.js`.
+- Blender 4.3 régénère le plateau et les modules avec `blender -b -P models/libre.py`, puis les variantes allégées avec `blender -b -P models/mobile.py`. Les GLB livrés sont déjà prêts à jouer. La musique originale de la V2 est réutilisée.
+
+---
+
 # INFINITUM · La dernière mécanique 2.2
 
 [Jouer à la campagne](https://madec01.github.io/infinitum/) · [Ouvrir la Grande Forge](https://madec01.github.io/infinitum/forge.html)
