@@ -15,7 +15,7 @@ import {empty,starter,compile,tick,edit,deliver} from './atelier.js'
 import {save,load,resume} from './atelier-save.js'
 import {makeScene} from './atelier-scene.js'
 import {controls} from './inputs.js'
-import {mix,sound,unlock,hiss} from '../audio.js'
+import {silence,sound,unlock,ambience,sliders,nextRecord} from '../audio.js'
 
 const $=q=>document.querySelector(q),dialog=$('dialog')
 const paths={
@@ -76,15 +76,20 @@ function commit(candidate,id=null){
  if(undo.length>35)undo.shift()
  state=candidate;ready();reset()
  ui.selected=id
- sound('step');persist()
+ persist()
 }
 function run(cmd,id=null){
- try{commit(edit(state,cmd),id);return true}
+ try{
+  commit(edit(state,cmd),id)
+  const cue={place:'place',stamp:'place',move:'place',link:'link',unlink:'remove',remove:'remove',rotate:'rotate',valve:'stop',shift:'rotate',expand:'buy'}[cmd.kind]
+  if(cue)sound(cue)
+  return true
+ }
  catch(e){notice(e.message);sound('fail');return false}
 }
 function toggle(id){
  const v=state.nodes[id]
- if(parts[v.type].source)hiss()
+ sound(parts[v.type].source?v.on?'stop':'start':'link')
  run({kind:'toggle',id},id)
 }
 function select(id){
@@ -147,7 +152,7 @@ function valve(action,p,project,u){
  adjusting=ui.valve=null;dirty=true
  if(action==='set'&&speed){
   run({kind:'valve',id,speed},id)
-  hiss()
+
  }else if(action==='tap')tap(id)
 }
 function tap(id){
@@ -434,9 +439,12 @@ function panel(which){
  }else if(k==='graphics'){
   title='Graphismes'
   body='<p>Le mode économie allège les modèles et les contours. Choisir un mode sauvegarde puis recharge l’atelier.</p>'+btn('gpu:auto','Automatique')+btn('gpu:eco','Économie')+btn('gpu:detail','Détaillés')
+ }else if(k==='audio'){
+  title='Ambiance sonore'
+  body=btn('mute',muted?'Réactiver le son':'Couper le son')+sliders()+btn('settings','Retour aux réglages')
  }else if(k==='settings'){
   title='Mes ateliers'
-  body=btn('update','Mettre à jour','brass')+'<p id="updateStatus" role="status"></p>'+btn('automation','Automates')+btn('plans','Mes plans')+btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
+  body=btn('audio','Musique et sons')+btn('update','Mettre à jour','brass')+'<p id="updateStatus" role="status"></p>'+btn('automation','Automates')+btn('plans','Mes plans')+btn('bins','Stocks et réserves')+boost(s)+'<p>Sauvegarde automatique sur cet appareil. Conserve une variante avant de faire un essai.</p>'+
    [1,2,3].map(i=>'<div class="actions">'+btn('save:'+i,'Archiver '+i)+btn('load:'+i,'Reprendre '+i,'',!localStorage.getItem('infinitum-industrie-31'+i))+'</div>').join('')+
    btn('graphics','Graphismes · '+({eco:'Économie',detail:'Détaillés'}[localStorage.getItem('industrie-render')]||'Automatique'))+
    btn('clear','Ranger toutes les pièces')+btn('starter','Repartir du montage initial')+btn('blank','Nouvelle partie à vide')
@@ -459,6 +467,9 @@ function panel(which){
  if(k==='job'||k==='report')refreshPanel()
 }
 function act(a){
+ if(a==='audio')return panel('audio')
+ if(a==='nextRecord'){nextRecord();return}
+ if(a==='mute'&&dialog.open){muted=!muted;audio();persist();return panel('audio')}
  if(a==='update')return updater.manual()
  const [k,v]=a.split(':'),id=ui.selected,n=state.nodes[id]
  if(k==='gpu'){persist();localStorage.setItem('industrie-render',v);location.reload();return}
@@ -474,7 +485,7 @@ function act(a){
  }
  if(k==='city'||k==='district')return panel(a)
  if(k==='restore'){
-  if(run({kind:'restore',id:+v})){sound('buy');return panel('district:'+v)}
+  if(run({kind:'restore',id:+v})){sound('restored');return panel('district:'+v)}
   return
  }
  if(k==='automation'||k==='plans')return panel(k)
@@ -554,7 +565,7 @@ function act(a){
   const on=!motors.some(n=>n.on)
   for(const n of motors)n.on=on
   if(s.rules?.length){s.manual=!on;if(!on)notice('Règles suspendues · Démarrer pour reprendre')}
-  commit(s);hiss()
+  commit(s);sound(on?'start':'stop')
  }else if(k==='undo'&&undo.length){state=undo.pop();reset();ready();persist();camera.home()}
  else if(k==='clear')run({kind:'clear'})
  else if(k==='starter'||k==='blank'||k==='load'){
@@ -596,21 +607,21 @@ rackControl(camera,choose,id=>{if(id!=null&&ui.preview?.id!==id)preview(id)},id=
  preview(id);confirm()
 })
 function audio(){
- mix(muted?0:.65,muted?0:.58,1)
- $('[data-act=mute]').innerHTML=icon(muted?'off':'mute')
+ silence(muted)
+ $('header [data-act=mute]').innerHTML=icon(muted?'off':'mute')
 }
 function reward(){
  const s=state
  if(dialog.open&&page==='report')panel('report')
- sound('buy')
+ sound('restored')
  notice(s.earned.every(Boolean)?'Chantiers terminés · ouvre le bilan':s.history.at(-1).name+' · chantier restauré')
  persist()
 }
-document.addEventListener('pointerdown',()=>unlock('veille.mp3'),{once:true})
+for(const event of ['pointerdown','keydown','touchend'])document.addEventListener(event,unlock,{passive:true})
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]')
  if(!b)return
- sound('click')
+ if(!/^(power|mute|toggle|confirm|rotate|remove|buy|restore|deliver|speed|ratio|expand|cloneArea|nextRecord)(:|$)/.test(b.dataset.act))sound('click')
  act(b.dataset.act)
 })
 document.addEventListener('keydown',e=>{
@@ -623,13 +634,11 @@ function frame(t){
  if(document.hidden){requestAnimationFrame(frame);return}
  const elapsed=Math.min(1,Math.max(0,(t-last)/1000))
  last=t
- const before=state.serial,count=state.parcels.length,made=state.made
+ const before=state.serial
  const motor=Object.values(state.nodes).find(n=>parts[n.type].source&&n.on)
- const phase=motor?.turn||0
  for(let rest=elapsed;rest>0;rest-=1/30)report=tick(state,graph,Math.min(rest,1/30))
  if(before!==state.serial)reward()
- if(motor&&Math.floor(phase*5)!==Math.floor(motor.turn*5))sound('step')
- if(count+made<state.parcels.length+state.made)sound('forge')
+ ambience(state.nodes,dialog.open&&['city','district','lines'].includes(page.split(':')[0]),state.done[1])
  if(motor&&first){first=false;try{localStorage.setItem('industrie-help','1')}catch{}}
  if(t>nextHUD||dirty){hud();nextHUD=t+220}
  if(!dialog.open&&!document.hidden){

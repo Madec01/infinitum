@@ -239,3 +239,7 @@ header .brand small{color:#ffcb78;letter-spacing:.13em;text-transform:uppercase}
 }
 #upgrade{position:fixed;top:38%;left:50%;transform:translateX(-50%);z-index:5;width:max-content;max-width:94vw;background:#16332f;color:#bcffe1;border-color:#96ebc9}
 #updateStatus{font-size:13px;color:var(--cyan)}
+.volume{display:grid;grid-template-columns:94px minmax(0,1fr) 52px;align-items:center;gap:6px;min-height:48px;color:var(--gold);font-size:14px}
+.volume input{padding:0;accent-color:#e4b46c;touch-action:pan-y;margin:0}
+.volume output{color:var(--cyan);text-align:right;font-variant-numeric:tabular-nums}
+#track{display:block;color:var(--gold);margin:10px 0}

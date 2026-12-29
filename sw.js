@@ -1,5 +1,5 @@
-const prefix='madec-infinitum-'+self.registration.scope+'-',name=prefix+'65bd138c9b4bd584'
-const files=["index.html","industrie.webmanifest","camera.js","audio.js","finish.js","veille.mp3","icon192.png","icon512.png","maskable.png","vendor/three.js","vendor/THREE-LICENSE.txt","models/cite.png","models/airship-low.glb","models/pinions.glb","models/engine-mobile.glb","models/engine-economy.glb","models/industrie-mobile.glb","models/industrie-economy.glb","models/modules-mobile.glb","models/modules-economy.glb","models/pinions-economy.glb","models/reveil-mobile.glb","models/reveil-economy.glb","models/shops-mobile.glb","models/shops-economy.glb","models/table-mobile.glb","models/table-economy.glb","industrie/areas.js","industrie/atelier-save.js","industrie/atelier-scene.js","industrie/atelier.js","industrie/city.js","industrie/control.js","industrie/diagnostic.js","industrie/districts.js","industrie/economy.js","industrie/electric.js","industrie/inputs.js","industrie/libre.css","industrie/libre.js","industrie/mechanical.js","industrie/parts.js","industrie/plans.js","industrie/rack.js","industrie/routes.js","industrie/updates.js","libre.html","forge.html","classique.html","industrie.html"]
+const prefix='madec-infinitum-'+self.registration.scope+'-',name=prefix+'a9dee8d68fab103b'
+const files=["index.html","industrie.webmanifest","camera.js","audio.js","finish.js","AUDIO.md","sounds/assemblage.mp3","sounds/atelier.mp3","sounds/bouton.mp3","sounds/brumes.mp3","sounds/cliquet.mp3","sounds/cloche.mp3","sounds/clocher.mp3","sounds/cran.mp3","sounds/dynamo.mp3","sounds/eau.mp3","sounds/foreuse.mp3","sounds/foyer.mp3","sounds/frappe.mp3","sounds/loquet.mp3","sounds/marteau.mp3","sounds/nuit.mp3","sounds/pompe.mp3","sounds/presse.mp3","sounds/pression.mp3","sounds/prise.mp3","sounds/relais.mp3","sounds/rouages.mp3","sounds/roue.mp3","sounds/soupape.mp3","sounds/treuil.mp3","sounds/vapeur.mp3","sounds/verrou.mp3","sounds/ville.mp3","icon192.png","icon512.png","maskable.png","vendor/three.js","vendor/THREE-LICENSE.txt","models/cite.png","models/airship-low.glb","models/pinions.glb","models/engine-mobile.glb","models/engine-economy.glb","models/industrie-mobile.glb","models/industrie-economy.glb","models/modules-mobile.glb","models/modules-economy.glb","models/pinions-economy.glb","models/reveil-mobile.glb","models/reveil-economy.glb","models/shops-mobile.glb","models/shops-economy.glb","models/table-mobile.glb","models/table-economy.glb","industrie/areas.js","industrie/atelier-save.js","industrie/atelier-scene.js","industrie/atelier.js","industrie/city.js","industrie/control.js","industrie/diagnostic.js","industrie/districts.js","industrie/economy.js","industrie/electric.js","industrie/inputs.js","industrie/libre.css","industrie/libre.js","industrie/mechanical.js","industrie/parts.js","industrie/plans.js","industrie/rack.js","industrie/routes.js","industrie/updates.js","libre.html","forge.html","classique.html","industrie.html"]
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
  await cache.addAll(files.map(path=>new Request(path,{cache:'reload'})))
@@ -14,6 +14,20 @@ self.onfetch=e=>{
  e.respondWith(caches.open(name).then(async cache=>{
   const path=new URL(e.request.url)
   const target=path.pathname.endsWith('/')?'index.html':e.request
-  return await cache.match(target,{ignoreSearch:true})||fetch(e.request)
+  const response=await cache.match(target,{ignoreSearch:true})
+  if(!response)return fetch(e.request)
+  // Mobile media players seek with byte ranges, including during offline play.
+  const range=e.request.headers.get('Range')
+  if(!range||!path.pathname.endsWith('.mp3'))return response
+  const match=/^bytes=(\d*)-(\d*)$/.exec(range)
+  if(!match)return response
+  const blob=await response.blob()
+  const start=match[1]?Number(match[1]):Math.max(0,blob.size-Number(match[2]))
+  const end=match[1]&&match[2]?Math.min(blob.size-1,Number(match[2])):blob.size-1
+  if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}})
+  return new Response(blob.slice(start,end+1),{status:206,headers:{
+   'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Length':String(end-start+1),
+   'Content-Range':'bytes '+start+'-'+end+'/'+blob.size
+  }})
  }))
 }
